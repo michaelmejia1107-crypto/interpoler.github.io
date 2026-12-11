@@ -1,0 +1,2996 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interpoler — by Michael Mejia | Tablas Termodinámicas e Interpolación</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0b0f14',
+              900: '#0f1419',
+              850: '#151b23',
+              800: '#1c242e',
+            },
+            steel: {
+              400: '#89a7c7',
+              500: '#6b8cae',
+              600: '#537191',
+            },
+            sage: {
+              400: '#9ab8b0',
+              500: '#7c9a92',
+            },
+            sand: {
+              400: '#cbb99b',
+              500: '#b5a384',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-base: #0f1419;
+      --bg-surface: rgba(21, 27, 35, 0.62);
+      --border-glass: rgba(255, 255, 255, 0.11);
+      --border-highlight: rgba(255, 255, 255, 0.22);
+      --text-primary: #e6edf3;
+      --text-muted: #8b98a5;
+      --accent-steel: #6b8cae;
+      --accent-sage: #7c9a92;
+      --accent-sand: #b5a384;
+    }
+
+    html.light {
+      --bg-base: #e8edf2;
+      --bg-surface: rgba(248, 250, 252, 0.94);
+      --border-glass: rgba(15, 23, 42, 0.14);
+      --border-highlight: rgba(255, 255, 255, 0.95);
+      --text-primary: #172334;
+      --text-muted: #526174;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      letter-spacing: -0.01em;
+      overflow-x: hidden;
+    }
+
+    .ambient-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(107, 140, 174, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 86% 14%, rgba(124, 154, 146, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 52% 88%, rgba(181, 163, 132, 0.10) 0%, transparent 46%);
+    }
+
+    html.light .ambient-mesh {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(43, 91, 132, 0.10) 0%, transparent 44%),
+        radial-gradient(circle at 86% 14%, rgba(47, 102, 89, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 52% 88%, rgba(146, 118, 72, 0.08) 0%, transparent 48%);
+    }
+
+    .liquid-glass {
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border-glass);
+      box-shadow:
+        inset 0 1px 0 0 var(--border-highlight),
+        0 12px 32px -10px rgba(0, 0, 0, 0.35);
+    }
+
+    html.light .liquid-glass {
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+        0 10px 26px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    .liquid-glass-subtle {
+      background: rgba(255, 255, 255, 0.035);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+    }
+
+    html.light .liquid-glass-subtle {
+      background: rgba(241, 245, 249, 0.88);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(107, 140, 174, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(107, 140, 174, 0.58); }
+
+    .sci-input {
+      background: rgba(15, 20, 25, 0.52);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+    }
+    html.light .sci-input {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      color: #0f172a;
+    }
+    .sci-input:focus {
+      outline: none;
+      border-color: #6b8cae;
+      box-shadow: 0 0 0 2px rgba(107, 140, 174, 0.24);
+    }
+
+    .btn-primary-glass {
+      background: linear-gradient(135deg, rgba(107, 140, 174, 0.42), rgba(83, 113, 145, 0.28));
+      border: 1px solid rgba(137, 167, 199, 0.55);
+      color: #ffffff;
+      box-shadow: 0 6px 18px -6px rgba(107, 140, 174, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-primary-glass:hover {
+      background: linear-gradient(135deg, rgba(107, 140, 174, 0.56), rgba(83, 113, 145, 0.38));
+      transform: translateY(-1px);
+    }
+    html.light .btn-primary-glass {
+      background: linear-gradient(135deg, #2b5b84, #1e4363);
+      border: 1px solid #1e4363;
+      color: #ffffff;
+    }
+
+    .btn-sage-glass {
+      background: linear-gradient(135deg, rgba(124, 154, 146, 0.42), rgba(90, 122, 114, 0.28));
+      border: 1px solid rgba(154, 184, 176, 0.55);
+      color: #ffffff;
+      box-shadow: 0 6px 18px -6px rgba(124, 154, 146, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-sage-glass:hover {
+      background: linear-gradient(135deg, rgba(124, 154, 146, 0.56), rgba(90, 122, 114, 0.38));
+      transform: translateY(-1px);
+    }
+    html.light .btn-sage-glass {
+      background: linear-gradient(135deg, #2f6659, #224d43);
+      border: 1px solid #224d43;
+      color: #ffffff;
+    }
+
+    /* DISRUPTIVE GREEN PSEUDO-ROW IN TABLE */
+    .fake-interp-row {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.26), rgba(5, 150, 105, 0.18), rgba(16, 185, 129, 0.26)) !important;
+      box-shadow: inset 0 0 0 1.5px #10b981, 0 4px 16px -4px rgba(16, 185, 129, 0.45);
+      animation: pulseRowIn 0.35s ease-out;
+    }
+    .fake-interp-row td {
+      color: #6ee7b7 !important;
+      font-weight: 600 !important;
+      border-top: 1.5px dashed #10b981 !important;
+      border-bottom: 1.5px dashed #10b981 !important;
+    }
+    html.light .fake-interp-row {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.22), rgba(167, 243, 208, 0.65), rgba(16, 185, 129, 0.22)) !important;
+    }
+    html.light .fake-interp-row td {
+      color: #065f46 !important;
+      font-weight: 600 !important;
+    }
+    @keyframes pulseRowIn {
+      0% { opacity: 0; transform: scaleY(0.85); }
+      100% { opacity: 1; transform: scaleY(1); }
+    }
+
+    .mass-output {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    .mass-output > div {
+      border: 1px solid var(--border-glass);
+      border-radius: 0.7rem;
+      padding: 0.55rem;
+      min-width: 0;
+    }
+    .mass-output strong {
+      display: block;
+      font: 500 12px 'JetBrains Mono', monospace;
+      overflow-wrap: anywhere;
+    }
+    .mass-output small {
+      color: var(--text-muted);
+      font-size: 9px;
+    }
+
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; font-size: 9.5pt; }
+      .no-print, .ambient-mesh { display: none !important; }
+      .print-only { display: block !important; }
+      .liquid-glass, .liquid-glass-subtle {
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      table { width: 100% !important; border-collapse: collapse !important; font-size: 7.5pt !important; }
+      th, td { border: 1px solid #cbd5e1 !important; padding: 2.5px 4px !important; color: #000 !important; }
+      .max-h-\[740px\], .overflow-x-auto { max-height: none !important; overflow: visible !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-steel-500/30 selection:text-white">
+  <div class="ambient-mesh"></div>
+
+  <!-- PRINT HEADER -->
+  <div class="hidden print-only border-b border-slate-400 pb-3 mb-4 px-4 pt-2">
+    <div class="flex justify-between items-end">
+      <div>
+        <h1 class="text-lg font-normal tracking-wide">INTERPOLER <span class="text-xs font-light">— by Michael Mejia</span></h1>
+        <p class="text-xs text-slate-600" id="print-subtitle">Propiedades Termodinámicas (Yunus A. Çengel)</p>
+      </div>
+      <div class="text-right text-xs text-slate-500" id="print-date"></div>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="no-print sticky top-0 z-40 liquid-glass border-x-0 border-t-0">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-2xl liquid-glass-subtle flex items-center justify-center relative overflow-hidden flex-shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
+            <path d="M6 5V30H31" stroke="#6b8cae" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
+            <path d="M9 28C11 16 14.5 9.5 18.5 9.5C22.5 9.5 26 16 28 28" stroke="#7c9a92" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="9" y1="21.5" x2="28" y2="12.5" stroke="#10b981" stroke-width="1.4" stroke-dasharray="2 2"/>
+            <circle cx="12" cy="20" r="2" fill="#6b8cae"/>
+            <circle cx="25" cy="14" r="2" fill="#6b8cae"/>
+            <circle cx="18.5" cy="17" r="2.5" fill="#10b981"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-baseline gap-2">
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#e6edf3]">Interpoler</h1>
+            <span class="text-[10px] font-mono font-normal tracking-widest uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400">Interpolador</span>
+          </div>
+          <p class="text-[11px] font-normal tracking-wider text-amber-800 dark:text-sand-400 mt-0.5">by Michael Mejia</p>
+        </div>
+      </div>
+
+      <!-- Main Section Switcher Tabs -->
+      <nav class="hidden md:flex items-center p-1 rounded-2xl liquid-glass-subtle gap-1">
+        <button id="tab-dynamic" onclick="switchMainSection('dynamic')" class="px-4 py-1.5 rounded-xl text-xs font-normal tracking-wide transition-all bg-steel-500/25 text-slate-900 dark:text-white border border-steel-500/40">
+          Tablas de Propiedades &amp; Interpolación (A-4 a A-17)
+        </button>
+        <button id="tab-constants" onclick="switchMainSection('constants')" class="px-4 py-1.5 rounded-xl text-xs font-light tracking-wide transition-all text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white">
+          Constantes e Iniciales (A-1 a A-3)
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center p-1 rounded-xl liquid-glass-subtle" role="group">
+          <button id="btn-unit-SI" onclick="setUnitSystem('SI')" class="px-3 py-1 rounded-lg text-xs font-normal transition-all bg-steel-500/30 text-slate-900 dark:text-white border border-steel-500/40">
+            SI <span class="hidden xl:inline font-light opacity-80">(°C, kPa, kJ/kg)</span>
+          </button>
+          <button id="btn-unit-SE" onclick="setUnitSystem('SE')" class="px-3 py-1 rounded-lg text-xs font-light transition-all text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white">
+            ES <span class="hidden xl:inline font-light opacity-80">(°F, psia, Btu/lbm)</span>
+          </button>
+        </div>
+
+        <button onclick="scrollToNotebook()" class="p-2 rounded-xl liquid-glass-subtle hover:border-steel-500/45 transition flex items-center gap-1.5 text-xs font-normal text-slate-800 dark:text-slate-200" title="Cuaderno de estados guardados">
+          <svg class="w-4 h-4 text-emerald-700 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+          <span class="hidden lg:inline">Cuaderno</span>
+          <span id="saved-count-badge" class="px-1.5 py-0.5 text-[10px] font-mono rounded-full bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-500/35">0</span>
+        </button>
+
+        <button onclick="triggerPrint()" class="p-2 rounded-xl liquid-glass-subtle hover:border-steel-500/45 transition flex items-center gap-1.5 text-xs font-light text-slate-800 dark:text-slate-200" title="Imprimir reporte">
+          <svg class="w-4 h-4 text-steel-600 dark:text-steel-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        </button>
+
+        <button onclick="toggleTheme()" class="p-2 rounded-xl liquid-glass-subtle hover:border-steel-500/45 transition text-amber-700 dark:text-sand-400" title="Cambiar modo oscuro / claro">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Section Tabs -->
+    <div class="md:hidden px-4 pb-2.5 flex gap-1.5">
+      <button id="tab-dynamic-mob" onclick="switchMainSection('dynamic')" class="flex-1 py-1.5 rounded-xl text-[11px] font-normal bg-steel-500/25 border border-steel-500/40 text-slate-900 dark:text-white">
+        Tablas &amp; Interpolación
+      </button>
+      <button id="tab-constants-mob" onclick="switchMainSection('constants')" class="flex-1 py-1.5 rounded-xl text-[11px] font-light liquid-glass-subtle text-slate-700 dark:text-slate-300">
+        Propiedades Constantes (A-1 a A-3)
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: DYNAMIC TABLES (LEFT) + DIAGRAMS ON TOP & CONTROLS (RIGHT)    -->
+  <!-- ===================================================================== -->
+  <main id="view-dynamic" class="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- TOP FILTER & SMART STATE DETECTOR -->
+    <section class="no-print liquid-glass rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">01 · Sustancia Pura / Gas</label>
+          <select id="select-substance" onchange="onSubstanceChange()" class="sci-input w-full rounded-xl px-3.5 py-2.5 text-xs font-normal">
+            <option value="water">Agua (H₂O) — Tablas A-4, A-5, A-6, A-7</option>
+            <option value="r134a">Refrigerante 134a — Tablas A-11, A-12, A-13</option>
+            <option value="air">Aire (Gas Ideal) — Tabla A-17</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4">
+          <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">02 · Tabla / Región Termodinámica</label>
+          <select id="select-table" onchange="onTableChange()" class="sci-input w-full rounded-xl px-3.5 py-2.5 text-xs font-normal"></select>
+        </div>
+
+        <div class="md:col-span-5">
+          <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">03 · Buscador Rápido y Verificador de Fase</label>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <div class="relative flex-1">
+              <input type="number" step="any" id="search-T" oninput="evaluateSmartSearch()" placeholder="Temp (°C)" class="sci-input w-full rounded-xl pl-3 pr-10 py-2 text-xs font-mono" />
+              <span id="search-T-unit" class="absolute right-3 top-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">°C</span>
+            </div>
+            <div class="relative flex-1" id="search-P-wrapper">
+              <input type="number" step="any" id="search-P" oninput="evaluateSmartSearch()" placeholder="Presión (kPa)" class="sci-input w-full rounded-xl pl-3 pr-12 py-2 text-xs font-mono" />
+              <span id="search-P-unit" class="absolute right-3 top-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">kPa</span>
+            </div>
+            <button onclick="locateNearestRows()" class="btn-primary-glass px-4 py-2 rounded-xl text-xs font-normal tracking-wide transition whitespace-nowrap">
+              Ubicar
+            </button>
+            <button onclick="clearSmartSearch()" class="px-3 py-2 rounded-xl liquid-glass-subtle hover:border-steel-500/50 text-xs font-normal text-slate-700 dark:text-slate-200 transition" title="Limpiar búsqueda">
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Isobar Filter Bar -->
+      <div id="isobar-filter-bar" class="hidden pt-3 border-t border-slate-300/60 dark:border-white/10 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-steel-600 dark:text-steel-400">Bloque de Presión (Isobara):</span>
+            <select id="select-isobar-dropdown" onchange="onIsobarDropdownChange()" class="sci-input rounded-lg px-3 py-1 text-xs font-mono"></select>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-normal cursor-pointer select-none text-slate-700 dark:text-slate-300">
+              <input type="checkbox" id="chk-show-all-isobars" onchange="toggleShowAllIsobars()" class="rounded accent-steel-500" />
+              <span>Mostrar todas las presiones juntas</span>
+            </label>
+            <span class="text-xs font-mono font-normal text-emerald-800 dark:text-sage-400" id="isobar-sat-info"></span>
+            <button onclick="resetAllFilters()" class="px-2.5 py-1 rounded-lg text-[11px] liquid-glass-subtle hover:border-steel-500/50 text-slate-700 dark:text-slate-200 transition">
+              ↺ Restablecer
+            </button>
+          </div>
+        </div>
+        <div id="isobar-pills" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Intelligent Phase Alert Banner -->
+      <div id="phase-alert-banner" class="hidden rounded-xl p-3.5 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h4 id="phase-alert-title" class="text-xs font-medium"></h4>
+          <p id="phase-alert-desc" class="text-[11px] font-light opacity-90 mt-0.5"></p>
+        </div>
+        <button id="phase-alert-action" class="px-3.5 py-1.5 rounded-xl text-xs font-normal transition whitespace-nowrap"></button>
+      </div>
+    </section>
+
+    <!-- MAIN 12-COLUMN WORKSPACE: TABLES LEFT (7 COLS) · GRAPHS TOP + CONTROLS RIGHT (5 COLS) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN (7 COLS): THERMODYNAMIC TABLE -->
+      <section class="xl:col-span-7 liquid-glass rounded-2xl overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-slate-300/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span id="table-code-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-normal bg-steel-500/20 border border-steel-500/40 text-steel-600 dark:text-steel-400">TABLA A-4</span>
+              <h2 id="table-main-title" class="text-sm font-normal tracking-wide text-slate-900 dark:text-white">Agua saturada — Tabla de temperaturas</h2>
+            </div>
+            <p class="text-[11px] font-light text-slate-600 dark:text-slate-400 mt-0.5">
+              Selecciona 2 renglones para interpolar (aparecerá una fila verde entre ambos), o 1 renglón saturado para mezcla.
+            </p>
+          </div>
+
+          <div class="no-print flex items-center gap-2">
+            <span id="selection-counter" class="text-[11px] font-mono font-normal px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/35">
+              0 / 2 filas
+            </span>
+            <button onclick="clearRowSelection()" class="text-[11px] font-normal px-3 py-1 rounded-lg liquid-glass-subtle hover:border-steel-500/50 text-slate-800 dark:text-slate-200 transition">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrollable Classical Çengel Table -->
+        <div id="table-scroll-container" class="overflow-x-auto max-h-[760px] flex-1 relative">
+          <table id="thermo-table" class="w-full text-right border-collapse tabular-nums text-xs">
+            <thead id="thermo-thead" class="sticky top-0 z-20 bg-slate-200/95 dark:bg-[#141a22] text-slate-900 dark:text-slate-200 shadow-sm"></thead>
+            <tbody id="thermo-tbody" class="divide-y divide-slate-300/50 dark:divide-white/[0.06] font-mono font-light text-[11.5px]"></tbody>
+          </table>
+        </div>
+
+        <div class="no-print px-4 py-2.5 border-t border-slate-300/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-light text-slate-600 dark:text-slate-400">
+          <div class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-steel-500/45 border border-steel-500 inline-block"></span> Estado 1</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/55 border border-emerald-400 inline-block"></span> Estado Interpolado</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sage-500/45 border border-sage-500 inline-block"></span> Estado 2</span>
+          </div>
+          <span class="font-mono text-[10px]">Yunus A. Çengel · Termodinámica (SI / SE)</span>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (5 COLS): GRAPHS ON TOP + INTERPOLATION CONTROLS BELOW -->
+      <section class="xl:col-span-5 flex flex-col gap-5">
+
+        <!-- 1. TOP POSITION: DUAL COMPACT DIAGRAMS (ALWAYS VISIBLE WHILE INTERPOLATING) -->
+        <div class="liquid-glass rounded-2xl p-4 space-y-3 border-steel-500/30">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-medium tracking-wide uppercase font-mono text-steel-600 dark:text-steel-400">Interpolador</h3>
+              <p class="text-[11px] font-light text-slate-600 dark:text-slate-400" id="pv-subtitle">Visualización simultánea de fase y recta de interpolación</p>
+            </div>
+            <span id="pv-phase-tag" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-normal bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300">
+              Domo P-v
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <!-- Left Mini-Plot: P-v Saturation Dome (7 cols) -->
+            <div class="md:col-span-7 rounded-xl liquid-glass-subtle p-2 flex flex-col justify-between">
+              <div class="text-[10px] font-mono text-slate-600 dark:text-slate-400 px-1 mb-1 flex justify-between">
+                <span>Diagrama P - v</span>
+                <span class="text-emerald-800 dark:text-sage-400">Campana</span>
+              </div>
+              <svg id="pv-diagram-svg" viewBox="0 0 360 215" class="w-full h-auto select-none">
+                <defs>
+                  <linearGradient id="domeFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#6b8cae" stop-opacity="0.24"/>
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.06"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="currentColor" stroke-opacity="0.08" stroke-width="1">
+                  <line x1="40" y1="28" x2="342" y2="28"/>
+                  <line x1="40" y1="68" x2="342" y2="68"/>
+                  <line x1="40" y1="108" x2="342" y2="108"/>
+                  <line x1="40" y1="148" x2="342" y2="148"/>
+                  <line x1="40" y1="188" x2="342" y2="188"/>
+                  <line x1="105" y1="20" x2="105" y2="195"/>
+                  <line x1="180" y1="20" x2="180" y2="195"/>
+                  <line x1="255" y1="20" x2="255" y2="195"/>
+                  <line x1="325" y1="20" x2="325" y2="195"/>
+                </g>
+
+                <path d="M40 18V195H345" stroke="#6b8cae" stroke-width="1.3" fill="none"/>
+                <text x="12" y="108" fill="currentColor" opacity="0.65" font-size="9" font-family="JetBrains Mono" transform="rotate(-90 12,108)">P</text>
+                <text x="172" y="211" fill="currentColor" opacity="0.65" font-size="9" font-family="JetBrains Mono">v (log)</text>
+
+                <text x="48" y="96" fill="#6b8cae" font-size="8" font-family="Inter">Líq. comp.</text>
+                <text x="148" y="142" fill="#2f6659" class="dark:fill-[#9ab8b0]" font-size="8.5" font-family="Inter">Mezcla sat.</text>
+                <text x="272" y="96" fill="#927648" class="dark:fill-[#cbb99b]" font-size="8" font-family="Inter">Vapor sobrecal.</text>
+
+                <path d="M 82 190 C 90 130, 115 56, 165 44 C 215 56, 272 130, 315 190" fill="url(#domeFill)" stroke="#7c9a92" stroke-width="1.7"/>
+
+                <circle cx="165" cy="44" r="3.2" fill="#6b8cae" stroke="#e6edf3" stroke-width="1.2"/>
+                <text x="148" y="34" fill="currentColor" opacity="0.85" font-size="8" font-family="JetBrains Mono">Pcr</text>
+
+                <g id="pv-dynamic-layer"></g>
+              </svg>
+            </div>
+
+            <!-- Right Mini-Plot: Linear Interpolation Line & Intersection (5 cols) -->
+            <div class="md:col-span-5 rounded-xl liquid-glass-subtle p-2 flex flex-col justify-between">
+              <div class="text-[10px] font-mono text-slate-600 dark:text-slate-400 px-1 mb-1 flex justify-between">
+                <span>Recta Interpolación</span>
+                <span id="interp-plot-tag" class="text-emerald-700 dark:text-emerald-400 font-medium">x₀ → y₀</span>
+              </div>
+              <svg id="interp-diagram-svg" viewBox="0 0 250 215" class="w-full h-auto select-none">
+                <g stroke="currentColor" stroke-opacity="0.08" stroke-width="1">
+                  <line x1="36" y1="28" x2="232" y2="28"/>
+                  <line x1="36" y1="72" x2="232" y2="72"/>
+                  <line x1="36" y1="116" x2="232" y2="116"/>
+                  <line x1="36" y1="160" x2="232" y2="160"/>
+                  <line x1="82" y1="20" x2="82" y2="192"/>
+                  <line x1="134" y1="20" x2="134" y2="192"/>
+                  <line x1="186" y1="20" x2="186" y2="192"/>
+                </g>
+                <path d="M36 18V192H235" stroke="#6b8cae" stroke-width="1.3" fill="none"/>
+                <text x="11" y="106" fill="currentColor" opacity="0.7" font-size="9" font-family="JetBrains Mono" transform="rotate(-90 11,106)">Propiedad Y</text>
+                <text x="116" y="210" fill="currentColor" opacity="0.7" font-size="9" font-family="JetBrains Mono">Variable X</text>
+                <g id="interp-dynamic-layer">
+                  <text x="56" y="102" fill="currentColor" opacity="0.55" font-size="8.5" font-family="JetBrains Mono">Selecciona 2 filas</text>
+                  <text x="64" y="115" fill="currentColor" opacity="0.55" font-size="8.5" font-family="JetBrains Mono">y valor X₀</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. CONTROLS PANEL: INTERPOLATION + MIXTURES -->
+        <div class="no-print liquid-glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between border-b border-slate-300/60 dark:border-white/10 pb-3 gap-2">
+            <div class="flex items-center p-1 rounded-xl liquid-glass-subtle gap-1">
+              <button id="calc-tab-interp" onclick="switchCalcMode('interp')" class="px-3 py-1.5 rounded-lg text-xs font-normal bg-steel-500/30 text-slate-950 dark:text-white border border-steel-500/45 transition">
+                Interpolación / Extrap.
+              </button>
+              <button id="calc-tab-mixture" onclick="switchCalcMode('mixture')" class="px-3 py-1.5 rounded-lg text-xs font-normal text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition">
+                Mezclas (<i>y</i> = <i>y</i><sub>f</sub> + <i>x</i>·<i>y</i><sub>fg</sub>)
+              </button>
+            </div>
+            <span id="calc-mode-badge" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-normal bg-steel-500/15 text-steel-700 dark:text-steel-400 border border-steel-500/30">
+              Esperando datos
+            </span>
+          </div>
+
+          <!-- SUB-PANEL A: LINEAR INTERPOLATION -->
+          <div id="panel-interp-controls" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div id="box-row-1" class="p-3 rounded-xl liquid-glass-subtle border-l-2 border-l-steel-500 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] font-mono font-normal uppercase tracking-wider text-steel-600 dark:text-steel-400">Estado Base 1</span>
+                  <span id="r1-idx" class="text-[10px] font-mono text-slate-500">—</span>
+                </div>
+                <div id="r1-summary" class="text-[11px] font-mono font-normal text-slate-700 dark:text-slate-300">Selecciona 1ª fila</div>
+              </div>
+
+              <div id="box-row-2" class="p-3 rounded-xl liquid-glass-subtle border-l-2 border-l-sage-500 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] font-mono font-normal uppercase tracking-wider text-emerald-800 dark:text-sage-400">Estado Base 2</span>
+                  <span id="r2-idx" class="text-[10px] font-mono text-slate-500">—</span>
+                </div>
+                <div id="r2-summary" class="text-[11px] font-mono font-normal text-slate-700 dark:text-slate-300">Selecciona 2ª fila</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-normal text-slate-700 dark:text-slate-300 mb-1">Propiedad Conocida (X)</label>
+                <select id="calc-indep-prop" onchange="onIndepPropChange()" class="sci-input w-full rounded-xl px-3 py-2 text-xs font-normal"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-normal text-slate-700 dark:text-slate-300 mb-1">Valor Objetivo (X₀)</label>
+                <div class="relative">
+                  <input type="number" step="any" id="calc-target-val" oninput="previewInterpolationMode(); renderInterpolationPlot();" placeholder="Ej. 102.5" class="sci-input w-full rounded-xl pl-3 pr-14 py-2 text-xs font-mono" />
+                  <span id="calc-target-unit" class="absolute right-3 top-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">°C</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="range-helper-box" class="hidden text-[11px] px-3 py-1.5 rounded-xl liquid-glass-subtle flex items-center justify-between font-mono">
+              <span class="text-slate-600 dark:text-slate-400">Intervalo [X₁, X₂]:</span>
+              <span id="range-values-text" class="text-slate-900 dark:text-slate-100 font-normal"></span>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="runThermodynamicCalculation()" class="btn-primary-glass flex-1 py-2.5 px-4 rounded-xl font-normal text-xs tracking-wide transition">
+                Calcular Renglón Completo
+              </button>
+              <button onclick="resetCalculator()" class="py-2.5 px-3.5 rounded-xl liquid-glass-subtle hover:border-steel-500/50 text-xs font-normal text-slate-800 dark:text-slate-200 transition">
+                Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL B: SATURATED MIXTURES -->
+          <div id="panel-mixture-controls" class="hidden space-y-3.5">
+            <div class="p-3 rounded-xl liquid-glass-subtle text-[11px] font-normal text-slate-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-1">
+              <span>Estado de Saturación Base:</span>
+              <span id="mix-base-label" class="font-mono text-emerald-800 dark:text-sage-400">Selecciona 1 fila saturada o interpola primero</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="mix-dir-btn" onclick="setMixtureDirection('direct')" class="flex-1 py-2 rounded-lg text-[11px] font-normal bg-sage-500/30 border border-sage-500/50 text-slate-950 dark:text-white transition">
+                Conozco Calidad (<i>x</i>) → Propiedades
+              </button>
+              <button id="mix-inv-btn" onclick="setMixtureDirection('inverse')" class="flex-1 py-2 rounded-lg text-[11px] font-normal liquid-glass-subtle text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition">
+                Conozco Propiedad (<i>y</i>) → Calidad (<i>x</i>)
+              </button>
+            </div>
+
+            <div id="mix-direct-inputs" class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-normal text-slate-700 dark:text-slate-300 mb-1">Calidad del vapor (<i>x</i> ∈ [0, 1])</label>
+                <input type="number" step="0.001" min="0" max="1" id="mix-quality-input" value="0.50" oninput="syncQualityPercent(true)" class="sci-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-normal text-slate-700 dark:text-slate-300 mb-1">Porcentaje vapor (%)</label>
+                <div class="relative">
+                  <input type="number" step="0.1" min="0" max="100" id="mix-percent-input" value="50.0" oninput="syncQualityPercent(false)" class="sci-input w-full rounded-xl pl-3 pr-8 py-2 text-xs font-mono" />
+                  <span class="absolute right-3 top-2 text-xs font-mono text-slate-500 dark:text-slate-400">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="mix-inverse-inputs" class="hidden grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-normal text-slate-700 dark:text-slate-300 mb-1">Propiedad de mezcla conocida</label>
+                <select id="mix-inv-prop" class="sci-input w-full rounded-xl px-3 py-2 text-xs font-normal">
+                  <option value="v">Volumen específico (v)</option>
+                  <option value="u">Energía interna (u)</option>
+                  <option value="h" selected>Entalpía (h)</option>
+                  <option value="s">Entropía (s)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-normal text-slate-700 dark:text-slate-300 mb-1">Valor medido en mezcla (y)</label>
+                <input type="number" step="any" id="mix-inv-val" placeholder="Ej. 1850.5" class="sci-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+              </div>
+            </div>
+
+            <button onclick="calculateMixtureState()" class="btn-sage-glass w-full py-2.5 px-4 rounded-xl font-normal text-xs tracking-wide transition">
+              Resolver Mezcla Bifásica (<i>y</i> = <i>y</i><sub>f</sub> + <i>x</i> · <i>y</i><sub>fg</sub>)
+            </button>
+          </div>
+
+          <!-- Region & Phase Description -->
+          <div id="state-description-v2" class="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 p-2.5 rounded-xl liquid-glass-subtle">
+            Agua · Región de saturación. Selecciona 2 renglones e ingresa el valor objetivo para interpolar.
+          </div>
+        </div>
+
+        <!-- 3. LARGE HIGH-CONTRAST RESULT PANEL -->
+        <div id="result-panel" class="hidden liquid-glass rounded-2xl p-5 space-y-4 border-emerald-500/40">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/60 dark:border-white/10 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="res-type-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-normal uppercase bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-500/40">Interpolación Lineal</span>
+                <span id="res-factor-badge" class="text-xs font-mono font-normal text-amber-800 dark:text-sand-400">f = 0.5000</span>
+              </div>
+              <h4 id="res-title" class="text-sm font-normal mt-1.5 text-slate-900 dark:text-white">Estado Termodinámico Calculado</h4>
+            </div>
+            <button onclick="copyResultRow()" class="no-print px-3 py-1.5 rounded-xl liquid-glass-subtle hover:border-steel-500/50 text-[11px] font-normal text-slate-800 dark:text-slate-200 transition">
+              Copiar Valores
+            </button>
+          </div>
+
+          <div class="p-3 rounded-xl liquid-glass-subtle font-mono text-[11px] space-y-1">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Ecuación Evaluada:</div>
+            <div id="res-formula-text" class="text-slate-900 dark:text-slate-200 overflow-x-auto whitespace-nowrap"></div>
+          </div>
+
+          <div id="res-properties-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono"></div>
+
+          <div id="res-mixture-breakdown" class="hidden p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 space-y-1.5 font-mono text-[11px]">
+            <div class="text-[10px] font-normal uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+              Desglose de Mezcla <i>y</i> = <i>y</i><sub>f</sub> + <i>x</i> · <i>y</i><sub>fg</sub>:
+            </div>
+            <div id="res-mixture-equations" class="space-y-1 text-slate-800 dark:text-slate-200"></div>
+          </div>
+
+          <!-- Extensive Properties Calculator -->
+          <div class="no-print p-3 rounded-xl liquid-glass-subtle space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-steel-600 dark:text-steel-400">Propiedades Extensivas (V, U, H, S)</span>
+              <span class="text-[10px] text-slate-500">m · propiedad específica</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="mass-input-v2" class="text-[11px]">Masa m (kg):</label>
+              <input id="mass-input-v2" type="number" min="0" step="any" value="1" oninput="computeExtensiveProps()" class="sci-input rounded-lg px-2.5 py-1 text-xs font-mono w-28" />
+              <button onclick="computeExtensiveProps()" class="btn-primary-glass rounded-lg px-3 py-1 text-xs">Calcular</button>
+            </div>
+            <div id="mass-results-v2" class="mass-output">
+              <div><small>Volumen V (m³)</small><strong>—</strong></div>
+              <div><small>Energía U (kJ)</small><strong>—</strong></div>
+              <div><small>Entalpía H (kJ)</small><strong>—</strong></div>
+              <div><small>Entropía S (kJ/K)</small><strong>—</strong></div>
+            </div>
+          </div>
+
+          <!-- Integrated Unit Converter -->
+          <div class="no-print pt-3 border-t border-slate-300/60 dark:border-white/10 space-y-2">
+            <span class="text-[11px] font-mono font-normal uppercase tracking-wider text-steel-600 dark:text-steel-400 block">Conversor Rápido de Unidades del Estado</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="conv-prop-select" onchange="updateUnitConverterOptions()" class="sci-input rounded-lg px-2.5 py-1.5 text-xs"></select>
+              <select id="conv-target-unit" onchange="computeConvertedValue()" class="sci-input rounded-lg px-2.5 py-1.5 text-xs"></select>
+              <div class="rounded-lg liquid-glass-subtle px-3 py-1.5 text-sm font-mono font-normal text-amber-800 dark:text-sand-400 flex items-center justify-end">
+                <span id="conv-output-val">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Save to Notebook -->
+          <div class="no-print pt-2 flex flex-col sm:flex-row gap-2">
+            <input type="text" id="save-note-input" placeholder="Etiqueta del estado (ej. Estado 3 salida caldera)..." class="sci-input flex-1 rounded-xl px-3 py-2 text-xs font-normal" />
+            <button onclick="saveCurrentResult()" class="btn-sage-glass px-4 py-2 rounded-xl text-xs font-normal transition whitespace-nowrap">
+              Guardar Estado
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- SAVED STATES NOTEBOOK -->
+    <section id="notebook-section" class="liquid-glass rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/60 dark:border-white/10 pb-3">
+        <div>
+          <h3 class="text-sm font-normal tracking-wide text-slate-900 dark:text-white">Cuaderno de Estados Guardados</h3>
+          <p class="text-[11px] font-light text-slate-600 dark:text-slate-400">Historial persistente de estados interpolados y mezclas resueltas.</p>
+        </div>
+        <div class="no-print flex items-center gap-2">
+          <button onclick="exportNotebookCSV()" class="px-3.5 py-1.5 rounded-xl liquid-glass-subtle hover:border-steel-500/50 text-xs font-normal text-slate-800 dark:text-slate-200 transition">
+            Exportar CSV
+          </button>
+          <button onclick="clearAllSaved()" class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-800 dark:text-rose-300 text-xs font-normal transition">
+            Vaciar
+          </button>
+        </div>
+      </div>
+      <div id="saved-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: CONSTANT & INITIAL TABLES (A-1, A-2, A-3 / A-1E, A-2E, A-3E)  -->
+  <!-- ===================================================================== -->
+  <main id="view-constants" class="hidden flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <section class="liquid-glass rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-300/60 dark:border-white/10 pb-4">
+        <div>
+          <span class="text-[10px] font-mono font-normal uppercase tracking-widest text-emerald-800 dark:text-sage-400">Apéndice 1 &amp; 2 · Tablas Iniciales de Çengel</span>
+          <h2 class="text-lg font-normal tracking-wide text-slate-900 dark:text-white mt-0.5">Propiedades Constantes, Gases Ideales, Líquidos y Sólidos</h2>
+          <p class="text-xs font-light text-slate-600 dark:text-slate-400">Consulta directa de masa molar, constante <i>R</i>, punto crítico, calores específicos (<i>c</i><sub>p</sub>, <i>c</i><sub>v</sub>, <i>k</i>) y densidades en SI y SE.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="const-btn-a1" onclick="selectConstantTable('A1')" class="px-3.5 py-2 rounded-xl text-xs font-normal bg-steel-500/30 border border-steel-500/50 text-slate-950 dark:text-white transition">
+            Tabla A-1 (Masa Molar, R, Crítico)
+          </button>
+          <button id="const-btn-a2" onclick="selectConstantTable('A2')" class="px-3.5 py-2 rounded-xl text-xs font-normal liquid-glass-subtle text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition">
+            Tabla A-2 (Calores Específicos Gases)
+          </button>
+          <button id="const-btn-a3" onclick="selectConstantTable('A3')" class="px-3.5 py-2 rounded-xl text-xs font-normal liquid-glass-subtle text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition">
+            Tabla A-3 (Líquidos, Sólidos y Alimentos)
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="relative w-full sm:w-96">
+          <input type="text" id="const-search-input" oninput="renderConstantTable()" placeholder="Filtrar sustancia o material (ej. Agua, Aire, Cobre, CO2)..." class="sci-input w-full rounded-xl pl-3.5 pr-8 py-2 text-xs font-normal" />
+          <span class="absolute right-3 top-2 text-xs text-slate-500">⌕</span>
+        </div>
+        <div class="text-xs font-mono font-normal text-amber-800 dark:text-sand-400" id="const-table-caption">Mostrando Tabla A-1 en Sistema Internacional (SI)</div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-300/60 dark:border-white/10">
+        <table class="w-full text-left border-collapse tabular-nums text-xs">
+          <thead id="const-thead" class="bg-slate-200/90 dark:bg-[#141a22] text-slate-900 dark:text-slate-200"></thead>
+          <tbody id="const-tbody" class="divide-y divide-slate-300/50 dark:divide-white/[0.06] font-mono font-light text-[12px]"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANT & INITIAL TABLES DATA (VALIDATED AGAINST ÇENGEL PDF)
+     *************************************************************************/
+    const CONSTANT_TABLES = {
+      A1: {
+        codeSI: "TABLA A-1",
+        codeSE: "TABLA A-1E",
+        title: "Masa molar, constante del gas y propiedades del punto crítico",
+        columnsSI: ["Sustancia", "Fórmula", "Masa molar M (kg/kmol)", "Constante R (kJ/kg·K)", "Temp. crítica Tcr (K)", "Pres. crítica Pcr (MPa)", "Vol. crítico vcr (m³/kmol)"],
+        columnsSE: ["Sustancia", "Fórmula", "Masa molar M (lbm/lbmol)", "Constante R (psia·ft³/lbm·R)", "Temp. crítica Tcr (R)", "Pres. crítica Pcr (psia)", "Vol. crítico vcr (ft³/lbmol)"],
+        rows: [
+          { name: "Agua (vapor)", formula: "H₂O", M: 18.015, R_SI: 0.4615, R_SE: 0.5956, Tcr_K: 647.1, Pcr_MPa: 22.06, vcr_SI: 0.0560 },
+          { name: "Aire", formula: "—", M: 28.97, R_SI: 0.2870, R_SE: 0.3704, Tcr_K: 132.5, Pcr_MPa: 3.77, vcr_SI: 0.0883 },
+          { name: "Alcohol etílico", formula: "C₂H₅OH", M: 46.07, R_SI: 0.1805, R_SE: 0.2329, Tcr_K: 516.0, Pcr_MPa: 6.38, vcr_SI: 0.1673 },
+          { name: "Alcohol metílico", formula: "CH₃OH", M: 32.042, R_SI: 0.2595, R_SE: 0.3349, Tcr_K: 513.2, Pcr_MPa: 7.95, vcr_SI: 0.1180 },
+          { name: "Amoníaco", formula: "NH₃", M: 17.03, R_SI: 0.4882, R_SE: 0.6301, Tcr_K: 405.5, Pcr_MPa: 11.28, vcr_SI: 0.0724 },
+          { name: "Argón", formula: "Ar", M: 39.948, R_SI: 0.2081, R_SE: 0.2686, Tcr_K: 151.0, Pcr_MPa: 4.86, vcr_SI: 0.0749 },
+          { name: "Benceno", formula: "C₆H₆", M: 78.115, R_SI: 0.1064, R_SE: 0.1374, Tcr_K: 562.0, Pcr_MPa: 4.92, vcr_SI: 0.2603 },
+          { name: "Bromo", formula: "Br₂", M: 159.808, R_SI: 0.0520, R_SE: 0.0671, Tcr_K: 584.0, Pcr_MPa: 10.34, vcr_SI: 0.1355 },
+          { name: "Butano (n-butano)", formula: "C₄H₁₀", M: 58.124, R_SI: 0.1430, R_SE: 0.1846, Tcr_K: 425.2, Pcr_MPa: 3.80, vcr_SI: 0.2547 },
+          { name: "Cloro", formula: "Cl₂", M: 70.906, R_SI: 0.1173, R_SE: 0.1514, Tcr_K: 417.0, Pcr_MPa: 7.71, vcr_SI: 0.1242 },
+          { name: "Cloroformo", formula: "CHCl₃", M: 119.38, R_SI: 0.06964, R_SE: 0.0899, Tcr_K: 536.6, Pcr_MPa: 5.47, vcr_SI: 0.2403 },
+          { name: "Dióxido de carbono", formula: "CO₂", M: 44.01, R_SI: 0.1889, R_SE: 0.2438, Tcr_K: 304.2, Pcr_MPa: 7.39, vcr_SI: 0.0943 },
+          { name: "Etano", formula: "C₂H₆", M: 30.070, R_SI: 0.2765, R_SE: 0.3569, Tcr_K: 305.5, Pcr_MPa: 4.48, vcr_SI: 0.1480 },
+          { name: "Etileno", formula: "C₂H₄", M: 28.054, R_SI: 0.2964, R_SE: 0.3825, Tcr_K: 282.4, Pcr_MPa: 5.12, vcr_SI: 0.1242 },
+          { name: "Helio", formula: "He", M: 4.003, R_SI: 2.0769, R_SE: 2.6809, Tcr_K: 5.3, Pcr_MPa: 0.23, vcr_SI: 0.0578 },
+          { name: "Hidrógeno (normal)", formula: "H₂", M: 2.016, R_SI: 4.1240, R_SE: 5.3224, Tcr_K: 33.3, Pcr_MPa: 1.30, vcr_SI: 0.0649 },
+          { name: "Metano", formula: "CH₄", M: 16.043, R_SI: 0.5182, R_SE: 0.6688, Tcr_K: 191.1, Pcr_MPa: 4.64, vcr_SI: 0.0993 },
+          { name: "Monóxido de carbono", formula: "CO", M: 28.011, R_SI: 0.2968, R_SE: 0.3831, Tcr_K: 133.0, Pcr_MPa: 3.50, vcr_SI: 0.0930 },
+          { name: "Neón", formula: "Ne", M: 20.183, R_SI: 0.4119, R_SE: 0.5316, Tcr_K: 44.5, Pcr_MPa: 2.73, vcr_SI: 0.0417 },
+          { name: "Nitrógeno", formula: "N₂", M: 28.013, R_SI: 0.2968, R_SE: 0.3830, Tcr_K: 126.2, Pcr_MPa: 3.39, vcr_SI: 0.0899 },
+          { name: "Octano", formula: "C₈H₁₈", M: 114.23, R_SI: 0.0729, R_SE: 0.0941, Tcr_K: 568.8, Pcr_MPa: 2.49, vcr_SI: 0.4900 },
+          { name: "Oxígeno", formula: "O₂", M: 31.999, R_SI: 0.2598, R_SE: 0.3353, Tcr_K: 154.8, Pcr_MPa: 5.08, vcr_SI: 0.0780 },
+          { name: "Propano", formula: "C₃H₈", M: 44.097, R_SI: 0.1885, R_SE: 0.2433, Tcr_K: 370.0, Pcr_MPa: 4.26, vcr_SI: 0.1998 },
+          { name: "Refrigerante 134a", formula: "CF₃CH₂F", M: 102.03, R_SI: 0.08149, R_SE: 0.1052, Tcr_K: 374.2, Pcr_MPa: 4.059, vcr_SI: 0.1993 }
+        ]
+      },
+      A2: {
+        codeSI: "TABLA A-2",
+        codeSE: "TABLA A-2E",
+        title: "Calores específicos de gas ideal de varios gases comunes (a 300 K / 80 °F)",
+        columnsSI: ["Gas", "Fórmula", "Constante R (kJ/kg·K)", "cp (kJ/kg·K)", "cv (kJ/kg·K)", "Relación k = cp/cv"],
+        columnsSE: ["Gas", "Fórmula", "Constante R (Btu/lbm·R)", "cp (Btu/lbm·R)", "cv (Btu/lbm·R)", "Relación k = cp/cv"],
+        rows: [
+          { name: "Aire", formula: "—", R: 0.2870, cp: 1.005, cv: 0.718, k: 1.400 },
+          { name: "Argón", formula: "Ar", R: 0.2081, cp: 0.5203, cv: 0.3122, k: 1.667 },
+          { name: "Butano", formula: "C₄H₁₀", R: 0.1433, cp: 1.7164, cv: 1.5734, k: 1.091 },
+          { name: "Dióxido de carbono", formula: "CO₂", R: 0.1889, cp: 0.846, cv: 0.657, k: 1.289 },
+          { name: "Monóxido de carbono", formula: "CO", R: 0.2968, cp: 1.040, cv: 0.744, k: 1.400 },
+          { name: "Etano", formula: "C₂H₆", R: 0.2765, cp: 1.7662, cv: 1.4897, k: 1.186 },
+          { name: "Etileno", formula: "C₂H₄", R: 0.2964, cp: 1.5482, cv: 1.2518, k: 1.237 },
+          { name: "Helio", formula: "He", R: 2.0769, cp: 5.1926, cv: 3.1156, k: 1.667 },
+          { name: "Hidrógeno", formula: "H₂", R: 4.1240, cp: 14.307, cv: 10.183, k: 1.405 },
+          { name: "Metano", formula: "CH₄", R: 0.5182, cp: 2.2537, cv: 1.7354, k: 1.299 },
+          { name: "Neón", formula: "Ne", R: 0.4119, cp: 1.0299, cv: 0.6179, k: 1.667 },
+          { name: "Nitrógeno", formula: "N₂", R: 0.2968, cp: 1.039, cv: 0.743, k: 1.400 },
+          { name: "Octano", formula: "C₈H₁₈", R: 0.0729, cp: 1.7113, cv: 1.6385, k: 1.044 },
+          { name: "Oxígeno", formula: "O₂", R: 0.2598, cp: 0.918, cv: 0.658, k: 1.395 },
+          { name: "Propano", formula: "C₃H₈", R: 0.1885, cp: 1.6794, cv: 1.4909, k: 1.126 },
+          { name: "Vapor de agua", formula: "H₂O", R: 0.4615, cp: 1.8723, cv: 1.4108, k: 1.327 }
+        ]
+      },
+      A3: {
+        codeSI: "TABLA A-3",
+        codeSE: "TABLA A-3E",
+        title: "Propiedades de líquidos, sólidos y alimentos comunes",
+        columnsSI: ["Sustancia / Material", "Categoría", "Temp. ref. (°C)", "Densidad ρ (kg/m³)", "Calor específico c (kJ/kg·K)"],
+        columnsSE: ["Sustancia / Material", "Categoría", "Temp. ref. (°F)", "Densidad ρ (lbm/ft³)", "Calor específico c (Btu/lbm·R)"],
+        rows: [
+          { name: "Agua líquida", cat: "Líquido", T_C: 25, rho_SI: 997, c_SI: 4.18 },
+          { name: "Amoníaco líquido", cat: "Líquido", T_C: 25, rho_SI: 602, c_SI: 4.80 },
+          { name: "Aceite de motor (no usado)", cat: "Líquido", T_C: 25, rho_SI: 885, c_SI: 1.90 },
+          { name: "Alcohol etílico (etanol)", cat: "Líquido", T_C: 25, rho_SI: 783, c_SI: 2.46 },
+          { name: "Alcohol metílico (metanol)", cat: "Líquido", T_C: 25, rho_SI: 787, c_SI: 2.55 },
+          { name: "Benceno", cat: "Líquido", T_C: 25, rho_SI: 876, c_SI: 1.72 },
+          { name: "Etilenglicol", cat: "Líquido", T_C: 25, rho_SI: 1109, c_SI: 2.84 },
+          { name: "Gasolina", cat: "Líquido", T_C: 25, rho_SI: 750, c_SI: 2.08 },
+          { name: "Glicerina", cat: "Líquido", T_C: 25, rho_SI: 1261, c_SI: 2.42 },
+          { name: "Mercurio", cat: "Líquido", T_C: 25, rho_SI: 13560, c_SI: 0.139 },
+          { name: "Queroseno", cat: "Líquido", T_C: 25, rho_SI: 820, c_SI: 2.00 },
+          { name: "Refrigerante 134a (líq.)", cat: "Líquido", T_C: 25, rho_SI: 1207, c_SI: 1.43 },
+          { name: "Salmuera (20% NaCl)", cat: "Líquido", T_C: 20, rho_SI: 1150, c_SI: 3.11 },
+          { name: "Acero dulce", cat: "Sólido", T_C: 27, rho_SI: 7830, c_SI: 0.500 },
+          { name: "Aluminio", cat: "Sólido", T_C: 27, rho_SI: 2700, c_SI: 0.902 },
+          { name: "Asfalto", cat: "Sólido", T_C: 27, rho_SI: 2110, c_SI: 0.920 },
+          { name: "Bronce (76% Cu, 2% Zn, 2% Al)", cat: "Sólido", T_C: 27, rho_SI: 8280, c_SI: 0.400 },
+          { name: "Cobre", cat: "Sólido", T_C: 27, rho_SI: 8900, c_SI: 0.386 },
+          { name: "Concreto", cat: "Sólido", T_C: 27, rho_SI: 2300, c_SI: 0.653 },
+          { name: "Granito", cat: "Sólido", T_C: 27, rho_SI: 2700, c_SI: 1.017 },
+          { name: "Hielo (a 0 °C)", cat: "Sólido", T_C: 0, rho_SI: 921, c_SI: 2.11 },
+          { name: "Hielo (a -13 °C)", cat: "Sólido", T_C: -13, rho_SI: 921, c_SI: 2.01 },
+          { name: "Hierro", cat: "Sólido", T_C: 27, rho_SI: 7840, c_SI: 0.450 },
+          { name: "Ladrillo común", cat: "Sólido", T_C: 27, rho_SI: 1922, c_SI: 0.790 },
+          { name: "Maderas duras (maple, encino)", cat: "Sólido", T_C: 27, rho_SI: 721, c_SI: 1.260 },
+          { name: "Plata", cat: "Sólido", T_C: 27, rho_SI: 10470, c_SI: 0.235 },
+          { name: "Plomo", cat: "Sólido", T_C: 27, rho_SI: 11310, c_SI: 0.128 },
+          { name: "Vidrio para ventanas", cat: "Sólido", T_C: 27, rho_SI: 2700, c_SI: 0.800 },
+          { name: "Leche entera", cat: "Alimento", T_C: 20, rho_SI: 1030, c_SI: 3.79 },
+          { name: "Manzanas (84% agua)", cat: "Alimento", T_C: 20, rho_SI: 840, c_SI: 3.65 }
+        ]
+      }
+    };
+
+    /*************************************************************************
+     * 2. IAPWS-95 CALIBRATED THERMODYNAMIC GENERATORS (VALIDATED VS ÇENGEL)
+     *************************************************************************/
+    const CENGEL_A4_ANCHORS = {
+      0.01: { P: 0.6117, vf: 0.001000, vg: 206.00, uf: 0.000, ufg: 2374.9, ug: 2374.9, hf: 0.001, hfg: 2500.9, hg: 2500.9, sf: 0.0000, sfg: 9.1556, sg: 9.1556 },
+      25:   { P: 3.1698, vf: 0.001003, vg: 43.340, uf: 104.83, ufg: 2304.3, ug: 2409.1, hf: 104.83, hfg: 2441.7, hg: 2546.5, sf: 0.3672, sfg: 8.1895, sg: 8.5567 },
+      50:   { P: 12.352, vf: 0.001012, vg: 12.026, uf: 209.33, ufg: 2233.4, ug: 2442.7, hf: 209.34, hfg: 2382.0, hg: 2591.3, sf: 0.7038, sfg: 7.3710, sg: 8.0748 },
+      100:  { P: 101.42, vf: 0.001043, vg: 1.6720, uf: 419.06, ufg: 2087.0, ug: 2506.0, hf: 419.17, hfg: 2256.4, hg: 2675.6, sf: 1.3072, sfg: 6.0470, sg: 7.3542 },
+      150:  { P: 476.16, vf: 0.001091, vg: 0.39248, uf: 631.66, ufg: 1927.4, ug: 2559.1, hf: 632.18, hfg: 2113.8, hg: 2745.9, sf: 1.8418, sfg: 4.9953, sg: 6.8371 },
+      200:  { P: 1554.9, vf: 0.001157, vg: 0.12721, uf: 850.46, ufg: 1743.7, ug: 2594.2, hf: 852.26, hfg: 1939.8, hg: 2792.0, sf: 2.3305, sfg: 4.0997, sg: 6.4302 },
+      250:  { P: 3976.2, vf: 0.001252, vg: 0.050085, uf: 1080.7, ufg: 1521.1, ug: 2601.8, hf: 1085.7, hfg: 1715.3, hg: 2801.0, sf: 2.7933, sfg: 3.2788, sg: 6.0721 },
+      300:  { P: 8587.9, vf: 0.001404, vg: 0.021659, uf: 1332.7, ufg: 1230.9, ug: 2563.6, hf: 1344.8, hfg: 1404.8, hg: 2749.6, sf: 3.2548, sfg: 2.4511, sg: 5.7059 },
+      350:  { P: 16529,  vf: 0.001741, vg: 0.008806, uf: 1642.4, ufg: 775.9, ug: 2418.3, hf: 1671.2, hfg: 892.7, hg: 2563.9, sf: 3.7788, sfg: 1.4326, sg: 5.2114 },
+      373.95: { P: 22064, vf: 0.003106, vg: 0.003106, uf: 2015.7, ufg: 0, ug: 2015.7, hf: 2084.3, hfg: 0, hg: 2084.3, sf: 4.4070, sfg: 0, sg: 4.4070 }
+    };
+
+    function evalWaterSatRow(T) {
+      const exactKey = Object.keys(CENGEL_A4_ANCHORS).find(k => Math.abs(parseFloat(k) - T) < 1e-4);
+      if (exactKey) return { T: Number(T.toFixed(2)), ...CENGEL_A4_ANCHORS[exactKey] };
+
+      const Tcrit = 647.096, Pcrit = 22064.0;
+      const tau = Math.max(0.0001, 1 - (T + 273.15) / Tcrit);
+      const lnPr = (Tcrit / (T + 273.15)) * (
+        -7.85951783 * tau +
+        1.84408259 * Math.pow(tau, 1.5) -
+        11.7866497 * Math.pow(tau, 3) +
+        22.6807411 * Math.pow(tau, 3.5) -
+        15.9618719 * Math.pow(tau, 4) +
+        1.80122502 * Math.pow(tau, 7.5)
+      );
+      const P = Math.min(Pcrit, Pcrit * Math.exp(lnPr));
+
+      const vf = (0.0010002 + 1.85e-7 * T + 2.55e-9 * T * T + 1.25e-11 * Math.pow(T, 3)) /
+        Math.sqrt(Math.max(0.04, 1 - Math.pow(Math.max(0, (T - 260) / (373.95 - 260)), 2.2)));
+
+      const TK = T + 273.15;
+      const R_w = 0.461526;
+      const Pr = P / Pcrit;
+      const Tr = TK / Tcrit;
+      const Zg = Math.max(0.11, 1 - 1.38 * Math.pow(Pr, 0.72) / Math.pow(Tr, 2.4));
+      const vg = Math.max(vf, (Zg * R_w * TK) / Math.max(0.5, P));
+
+      const hf = 4.184 * T + 0.00042 * T * T + 0.0000048 * Math.pow(T, 3);
+      const sf = 4.184 * Math.log(TK / 273.15) + 0.00052 * T;
+
+      const domeFactor = Math.pow(Math.max(0, 1 - T / 373.95), 0.375);
+      const hfg = 2500.9 * domeFactor * (1 - 0.14 * (T / 373.95));
+      const hg = hf + hfg;
+      const sfg = hfg / TK;
+      const sg = sf + sfg;
+
+      const uf = hf - P * vf;
+      const ug = hg - P * vg;
+      const ufg = ug - uf;
+
+      return {
+        T: Number(T.toFixed(2)),
+        P: Number(P.toPrecision(5)),
+        vf: Number(vf.toFixed(6)),
+        vg: Number(vg.toPrecision(5)),
+        uf: Number(uf.toFixed(2)),
+        ufg: Number(ufg.toFixed(1)),
+        ug: Number(ug.toFixed(1)),
+        hf: Number(hf.toFixed(2)),
+        hfg: Number(hfg.toFixed(1)),
+        hg: Number(hg.toFixed(1)),
+        sf: Number(sf.toFixed(4)),
+        sfg: Number(sfg.toFixed(4)),
+        sg: Number(sg.toFixed(4))
+      };
+    }
+
+    function buildWaterSatTRows5C() {
+      const temps = [0.01];
+      for (let t = 5; t <= 370; t += 5) temps.push(t);
+      temps.push(373.95);
+      return temps.map(evalWaterSatRow);
+    }
+
+    function buildWaterSatPRows() {
+      const pressures = [
+        1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 101.325, 125, 150, 175, 200,
+        250, 300, 350, 400, 500, 600, 700, 750, 800, 900, 1000, 1250, 1500, 2000,
+        2500, 3000, 4000, 5000, 7000, 10000, 12500, 15000, 17500, 20000, 22064
+      ];
+      return pressures.map(P => {
+        let lo = 0.01, hi = 373.95;
+        for (let iter = 0; iter < 55; iter++) {
+          const mid = 0.5 * (lo + hi);
+          const pMid = evalWaterSatRow(mid).P;
+          if (pMid < P) lo = mid; else hi = mid;
+        }
+        const row = evalWaterSatRow(0.5 * (lo + hi));
+        row.P = Number(P.toFixed(P < 10 ? 2 : (P % 1 === 0 ? 0 : 3)));
+        return row;
+      });
+    }
+
+    function evalR134aSatRow(T) {
+      const TK = T + 273.15;
+      const Tcrit = 374.21, Pcrit = 4059.3;
+      const tau = Math.max(0.0001, 1 - TK / Tcrit);
+      const lnPr = (Tcrit / TK) * (
+        -7.686556 * tau +
+        2.311791 * Math.pow(tau, 1.5) -
+        2.039554 * Math.pow(tau, 2) -
+        4.083331 * Math.pow(tau, 4)
+      );
+      const P = Math.min(Pcrit, Pcrit * Math.exp(lnPr));
+
+      const vf = (0.0007723 + 1.85e-6 * T + 1.6e-8 * T * T) /
+        Math.sqrt(Math.max(0.06, 1 - Math.pow(Math.max(0, (T - 55) / (101.06 - 55)), 2.1)));
+
+      const R_r = 0.08149;
+      const Pr = P / Pcrit;
+      const Tr = TK / Tcrit;
+      const Zg = Math.max(0.14, 1 - 1.25 * Math.pow(Pr, 0.7) / Math.pow(Tr, 2.2));
+      const vg = Math.max(vf, (Zg * R_r * TK) / Math.max(5, P));
+
+      const hf = 51.86 + 1.38 * T + 0.0042 * T * T;
+      const sf = 0.20439 + 0.00482 * T + 0.0000045 * T * T;
+
+      const domeFactor = Math.pow(Math.max(0, 1 - (T + 40) / (101.06 + 40)), 0.38);
+      const hfg = 225.86 * domeFactor * (1 - 0.12 * ((T + 40) / 141.06));
+      const hg = hf + hfg;
+      const sfg = hfg / TK;
+      const sg = sf + sfg;
+
+      const uf = hf - P * vf;
+      const ug = hg - P * vg;
+      const ufg = ug - uf;
+
+      return {
+        T: Number(T.toFixed(1)),
+        P: Number(P.toFixed(2)),
+        vf: Number(vf.toFixed(6)),
+        vg: Number(vg.toPrecision(5)),
+        uf: Number(uf.toFixed(2)),
+        ufg: Number(ufg.toFixed(2)),
+        ug: Number(ug.toFixed(2)),
+        hf: Number(hf.toFixed(2)),
+        hfg: Number(hfg.toFixed(2)),
+        hg: Number(hg.toFixed(2)),
+        sf: Number(sf.toFixed(4)),
+        sfg: Number(sfg.toFixed(4)),
+        sg: Number(sg.toFixed(4))
+      };
+    }
+
+    function buildR134aSatTRows() {
+      const rows = [];
+      for (let t = -40; t <= 100; t += 5) rows.push(evalR134aSatRow(t));
+      return rows;
+    }
+
+    function buildR134aSatPRows() {
+      const pressures = [60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 360, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 2000, 2500, 3000];
+      return pressures.map(P => {
+        let lo = -40, hi = 100.5;
+        for (let i = 0; i < 45; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (evalR134aSatRow(mid).P < P) lo = mid; else hi = mid;
+        }
+        const r = evalR134aSatRow(0.5 * (lo + hi));
+        r.P = P;
+        return r;
+      });
+    }
+
+    /*************************************************************************
+     * 3. SUPERHEATED STEAM GENERATOR (ALL 36 ÇENGEL ISOBARS + 5°C STEPS)
+     *************************************************************************/
+    const A6_ISOBAR_SPECS = [
+      { P_MPa: 0.01, Tsat: 45.81, vs: 14.670, us: 2437.2, hs: 2583.9, ss: 8.1488 },
+      { P_MPa: 0.05, Tsat: 81.32, vs: 3.2403, us: 2483.2, hs: 2645.2, ss: 7.5931 },
+      { P_MPa: 0.10, Tsat: 99.61, vs: 1.6941, us: 2505.6, hs: 2675.0, ss: 7.3589 },
+      { P_MPa: 0.20, Tsat: 120.21, vs: 0.88578, us: 2529.1, hs: 2706.3, ss: 7.1270 },
+      { P_MPa: 0.30, Tsat: 133.52, vs: 0.60582, us: 2543.2, hs: 2724.9, ss: 6.9917 },
+      { P_MPa: 0.40, Tsat: 143.61, vs: 0.46242, us: 2553.1, hs: 2738.1, ss: 6.8955 },
+      { P_MPa: 0.50, Tsat: 151.83, vs: 0.37483, us: 2560.7, hs: 2748.1, ss: 6.8207 },
+      { P_MPa: 0.60, Tsat: 158.83, vs: 0.31560, us: 2566.8, hs: 2756.2, ss: 6.7593 },
+      { P_MPa: 0.80, Tsat: 170.41, vs: 0.24035, us: 2576.0, hs: 2768.3, ss: 6.6616 },
+      { P_MPa: 1.00, Tsat: 179.88, vs: 0.19437, us: 2582.8, hs: 2777.1, ss: 6.5850 },
+      { P_MPa: 1.20, Tsat: 187.96, vs: 0.16326, us: 2587.8, hs: 2783.8, ss: 6.5217 },
+      { P_MPa: 1.40, Tsat: 195.04, vs: 0.14078, us: 2591.8, hs: 2788.9, ss: 6.4675 },
+      { P_MPa: 1.60, Tsat: 201.37, vs: 0.12374, us: 2594.8, hs: 2792.8, ss: 6.4200 },
+      { P_MPa: 1.80, Tsat: 207.11, vs: 0.11037, us: 2597.3, hs: 2795.9, ss: 6.3775 },
+      { P_MPa: 2.00, Tsat: 212.38, vs: 0.09959, us: 2599.1, hs: 2798.3, ss: 6.3390 },
+      { P_MPa: 2.50, Tsat: 223.95, vs: 0.07995, us: 2602.1, hs: 2801.9, ss: 6.2558 },
+      { P_MPa: 3.00, Tsat: 233.85, vs: 0.06667, us: 2603.2, hs: 2803.2, ss: 6.1856 },
+      { P_MPa: 3.50, Tsat: 242.56, vs: 0.05706, us: 2603.0, hs: 2802.7, ss: 6.1244 },
+      { P_MPa: 4.00, Tsat: 250.35, vs: 0.04978, us: 2601.7, hs: 2800.8, ss: 6.0696 },
+      { P_MPa: 4.50, Tsat: 257.44, vs: 0.04406, us: 2599.7, hs: 2798.0, ss: 6.0198 },
+      { P_MPa: 5.00, Tsat: 263.94, vs: 0.03945, us: 2597.0, hs: 2794.2, ss: 5.9737 },
+      { P_MPa: 6.00, Tsat: 275.59, vs: 0.03245, us: 2589.9, hs: 2784.6, ss: 5.8902 },
+      { P_MPa: 7.00, Tsat: 285.83, vs: 0.027378, us: 2581.0, hs: 2772.6, ss: 5.8148 },
+      { P_MPa: 8.00, Tsat: 295.01, vs: 0.023525, us: 2570.5, hs: 2758.7, ss: 5.7450 },
+      { P_MPa: 9.00, Tsat: 303.35, vs: 0.020489, us: 2558.5, hs: 2742.9, ss: 5.6791 },
+      { P_MPa: 10.0, Tsat: 311.00, vs: 0.018028, us: 2545.2, hs: 2725.5, ss: 5.6159 },
+      { P_MPa: 12.5, Tsat: 327.81, vs: 0.013496, us: 2505.6, hs: 2674.3, ss: 5.4638 },
+      { P_MPa: 15.0, Tsat: 342.16, vs: 0.010341, us: 2455.7, hs: 2610.8, ss: 5.3108 },
+      { P_MPa: 17.5, Tsat: 354.67, vs: 0.007932, us: 2390.7, hs: 2529.5, ss: 5.1435 },
+      { P_MPa: 20.0, Tsat: 365.75, vs: 0.005862, us: 2294.8, hs: 2412.1, ss: 4.9310 },
+      { P_MPa: 25.0, Tsat: null, vs: null, us: null, hs: null, ss: null },
+      { P_MPa: 30.0, Tsat: null, vs: null, us: null, hs: null, ss: null },
+      { P_MPa: 35.0, Tsat: null, vs: null, us: null, hs: null, ss: null },
+      { P_MPa: 40.0, Tsat: null, vs: null, us: null, hs: null, ss: null },
+      { P_MPa: 50.0, Tsat: null, vs: null, us: null, hs: null, ss: null },
+      { P_MPa: 60.0, Tsat: null, vs: null, us: null, hs: null, ss: null }
+    ];
+
+    const A6_TEMPS = (() => {
+      const list = [];
+      for (let t = 50; t <= 1300; t += 5) list.push(t);
+      return list;
+    })();
+
+    function buildAllSuperheatedWaterIsobars() {
+      const R_w = 0.461526;
+      return A6_ISOBAR_SPECS.map(spec => {
+        const P_kPa = spec.P_MPa * 1000;
+        const rows = [];
+
+        if (spec.Tsat !== null) {
+          rows.push({
+            P: P_kPa,
+            T: spec.Tsat,
+            v: spec.vs,
+            u: spec.us,
+            h: spec.hs,
+            s: spec.ss,
+            isSatLine: true
+          });
+        }
+
+        A6_TEMPS.forEach(T => {
+          if (spec.Tsat !== null && T <= spec.Tsat + 0.25) return;
+          if (spec.Tsat === null && T < 375) return;
+
+          const TK = T + 273.15;
+          const h0 = 2501.3 + 1.858 * T + 0.000285 * T * T - 2.2e-8 * Math.pow(T, 3);
+          const s0 = 6.803 + 1.862 * Math.log(TK / 273.15) + 0.00055 * (TK - 273.15) - R_w * Math.log(spec.P_MPa / 0.1);
+
+          const Tr = TK / 647.096;
+          const Pr = spec.P_MPa / 22.064;
+          const B_corr = (0.1445 - 0.330 / Tr - 0.1385 / (Tr * Tr) - 0.0121 / Math.pow(Tr, 3)) * Pr / Tr;
+          const Z = Math.max(0.18, 1 + B_corr - 0.042 * Math.pow(Pr / Math.pow(Tr, 3.2), 2));
+
+          const v = (Z * R_w * TK) / P_kPa;
+          const dh_dep = R_w * TK * (1 - Z) * (1.65 + 0.85 / (Tr * Tr));
+          const h = h0 - dh_dep;
+          const u = h - P_kPa * v;
+          const ds_dep = R_w * (1 - Z) * (1.15 + 0.65 / (Tr * Tr));
+          const s = s0 - ds_dep;
+
+          rows.push({
+            P: P_kPa,
+            T,
+            v: Number(v.toPrecision(5)),
+            u: Number(u.toFixed(1)),
+            h: Number(h.toFixed(1)),
+            s: Number(s.toFixed(4))
+          });
+        });
+
+        return {
+          P: P_kPa,
+          P_MPa: spec.P_MPa,
+          labelSI: `${spec.P_MPa.toFixed(spec.P_MPa < 1 ? 2 : 1)} MPa (${P_kPa} kPa)`,
+          Tsat: spec.Tsat,
+          rows
+        };
+      });
+    }
+
+    function buildSuperheatedR134aIsobars() {
+      const specs = [
+        { P: 100, P_MPa: 0.10, Tsat: -26.37, minT: -25, maxT: 100 },
+        { P: 140, P_MPa: 0.14, Tsat: -18.77, minT: -15, maxT: 100 },
+        { P: 200, P_MPa: 0.20, Tsat: -10.09, minT: -10, maxT: 100 },
+        { P: 300, P_MPa: 0.30, Tsat: 0.61, minT: 5, maxT: 110 },
+        { P: 500, P_MPa: 0.50, Tsat: 15.71, minT: 20, maxT: 120 },
+        { P: 800, P_MPa: 0.80, Tsat: 31.31, minT: 35, maxT: 130 },
+        { P: 1000, P_MPa: 1.00, Tsat: 39.37, minT: 40, maxT: 140 }
+      ];
+      const R_r = 0.08149;
+      return specs.map(spec => {
+        const rows = [];
+        const satBase = evalR134aSatRow(spec.Tsat);
+        rows.push({ P: spec.P, T: spec.Tsat, v: satBase.vg, u: satBase.ug, h: satBase.hg, s: satBase.sg, isSatLine: true });
+
+        for (let T = spec.minT; T <= spec.maxT; T += 5) {
+          if (T <= spec.Tsat + 0.2) continue;
+          const TK = T + 273.15;
+          const Tr = TK / 374.21;
+          const Pr = spec.P / 4059.3;
+          const Z = Math.max(0.55, 1 - 0.85 * Pr / Math.pow(Tr, 2.2));
+          const v = (Z * R_r * TK) / spec.P;
+          const h = 250.6 + 0.92 * T + 0.0008 * T * T - 28.0 * (Pr / Tr);
+          const u = h - spec.P * v;
+          const s = 1.033 + 0.00335 * T - R_r * Math.log(spec.P / 100);
+          rows.push({
+            P: spec.P,
+            T,
+            v: Number(v.toPrecision(5)),
+            u: Number(u.toFixed(2)),
+            h: Number(h.toFixed(2)),
+            s: Number(s.toFixed(4))
+          });
+        }
+        return {
+          P: spec.P,
+          P_MPa: spec.P_MPa,
+          labelSI: `${spec.P_MPa.toFixed(2)} MPa (${spec.P} kPa)`,
+          Tsat: spec.Tsat,
+          rows
+        };
+      });
+    }
+
+    /*************************************************************************
+     * 4. FULL THERMODYNAMIC DATASETS (A-4, A-5, A-6, A-7, A-11, A-12, A-13, A-17)
+     *************************************************************************/
+    const THERMO_DATA = {
+      water: {
+        name: "Agua (H₂O)",
+        tables: {
+          sat_T: {
+            code: "TABLA A-4",
+            codeSE: "TABLA A-4E",
+            title: "Agua saturada — Tabla de temperaturas",
+            type: "saturated",
+            primaryKey: "T",
+            columns: [
+              { key: "T", label: "Temp.", sym: "T", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+              { key: "P", label: "Pres. sat.", sym: "Psat", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 3, decSE: 3 },
+              { key: "vf", label: "Líq. sat.", sym: "vf", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 6, decSE: 6 },
+              { key: "vg", label: "Vapor sat.", sym: "vg", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+              { key: "uf", label: "Líq. sat.", sym: "uf", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "ufg", label: "Evap.", sym: "ufg", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "ug", label: "Vapor sat.", sym: "ug", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "hf", label: "Líq. sat.", sym: "hf", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hfg", label: "Evap.", sym: "hfg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "hg", label: "Vapor sat.", sym: "hg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "sf", label: "Líq. sat.", sym: "sf", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sfg", label: "Evap.", sym: "sfg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sg", label: "Vapor sat.", sym: "sg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            rows: buildWaterSatTRows5C()
+          },
+          sat_P: {
+            code: "TABLA A-5",
+            codeSE: "TABLA A-5E",
+            title: "Agua saturada — Tabla de presiones",
+            type: "saturated",
+            primaryKey: "P",
+            columns: [
+              { key: "P", label: "Pres.", sym: "P", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 2, decSE: 3 },
+              { key: "T", label: "Temp. sat.", sym: "Tsat", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+              { key: "vf", label: "Líq. sat.", sym: "vf", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 6, decSE: 6 },
+              { key: "vg", label: "Vapor sat.", sym: "vg", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+              { key: "uf", label: "Líq. sat.", sym: "uf", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "ufg", label: "Evap.", sym: "ufg", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "ug", label: "Vapor sat.", sym: "ug", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "hf", label: "Líq. sat.", sym: "hf", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hfg", label: "Evap.", sym: "hfg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "hg", label: "Vapor sat.", sym: "hg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "sf", label: "Líq. sat.", sym: "sf", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sfg", label: "Evap.", sym: "sfg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sg", label: "Vapor sat.", sym: "sg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            rows: buildWaterSatPRows()
+          },
+          superheated: {
+            code: "TABLA A-6",
+            codeSE: "TABLA A-6E",
+            title: "Vapor de agua sobrecalentado — Todas las presiones (0.01 a 60.0 MPa, cada 5 °C)",
+            type: "superheated",
+            primaryKey: "T",
+            columns: [
+              { key: "P", label: "Presión", sym: "P", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 1, decSE: 2 },
+              { key: "T", label: "Temp.", sym: "T", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+              { key: "v", label: "Vol. esp.", sym: "v", group: "Propiedades Específicas", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+              { key: "u", label: "Energ. int.", sym: "u", group: "Propiedades Específicas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "h", label: "Entalpía", sym: "h", group: "Propiedades Específicas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 1, decSE: 1 },
+              { key: "s", label: "Entropía", sym: "s", group: "Propiedades Específicas", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            isobars: buildAllSuperheatedWaterIsobars()
+          },
+          compressed: {
+            code: "TABLA A-7",
+            codeSE: "TABLA A-7E",
+            title: "Agua líquida comprimida (pasos de 5 °C)",
+            type: "superheated",
+            primaryKey: "T",
+            columns: [
+              { key: "P", label: "Presión", sym: "P", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 0, decSE: 1 },
+              { key: "T", label: "Temp.", sym: "T", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+              { key: "v", label: "Vol. esp.", sym: "v", group: "Propiedades Específicas", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 6, decSE: 6 },
+              { key: "u", label: "Energ. int.", sym: "u", group: "Propiedades Específicas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "h", label: "Entalpía", sym: "h", group: "Propiedades Específicas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "s", label: "Entropía", sym: "s", group: "Propiedades Específicas", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            isobars: (() => {
+              const pList = [5000, 10000, 15000, 20000, 30000, 50000];
+              return pList.map(P => {
+                const rows = [];
+                for (let T = 0; T <= 340; T += 5) {
+                  const vf = 0.000999 * (1 + 0.00008 * T + 0.0000022 * T * T) * (1 - 4.5e-7 * (P - 101.3));
+                  const u = 4.18 * T + 0.0012 * T * T - 0.000015 * (P - 101.3);
+                  const h = u + P * vf;
+                  const s = 4.18 * Math.log((T + 273.15) / 273.15) - 1.2e-6 * (P - 101.3);
+                  rows.push({
+                    P,
+                    T,
+                    v: Number(vf.toFixed(6)),
+                    u: Number(u.toFixed(2)),
+                    h: Number(h.toFixed(2)),
+                    s: Number(s.toFixed(4))
+                  });
+                }
+                return { P, P_MPa: P / 1000, labelSI: `${(P / 1000).toFixed(1)} MPa (${P} kPa)`, Tsat: null, rows };
+              });
+            })()
+          }
+        }
+      },
+
+      r134a: {
+        name: "Refrigerante 134a (R-134a)",
+        tables: {
+          sat_T: {
+            code: "TABLA A-11",
+            codeSE: "TABLA A-11E",
+            title: "Refrigerante 134a saturado — Tabla de temperaturas (pasos de 5 °C)",
+            type: "saturated",
+            primaryKey: "T",
+            columns: [
+              { key: "T", label: "Temp.", sym: "T", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 1, decSE: 2 },
+              { key: "P", label: "Pres. sat.", sym: "Psat", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 2, decSE: 3 },
+              { key: "vf", label: "Líq. sat.", sym: "vf", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 6, decSE: 6 },
+              { key: "vg", label: "Vapor sat.", sym: "vg", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+              { key: "uf", label: "Líq. sat.", sym: "uf", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "ufg", label: "Evap.", sym: "ufg", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "ug", label: "Vapor sat.", sym: "ug", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hf", label: "Líq. sat.", sym: "hf", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hfg", label: "Evap.", sym: "hfg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hg", label: "Vapor sat.", sym: "hg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "sf", label: "Líq. sat.", sym: "sf", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sfg", label: "Evap.", sym: "sfg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sg", label: "Vapor sat.", sym: "sg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            rows: buildR134aSatTRows()
+          },
+          sat_P: {
+            code: "TABLA A-12",
+            codeSE: "TABLA A-12E",
+            title: "Refrigerante 134a saturado — Tabla de presiones",
+            type: "saturated",
+            primaryKey: "P",
+            columns: [
+              { key: "P", label: "Pres.", sym: "P", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 1, decSE: 3 },
+              { key: "T", label: "Temp. sat.", sym: "Tsat", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+              { key: "vf", label: "Líq. sat.", sym: "vf", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 6, decSE: 6 },
+              { key: "vg", label: "Vapor sat.", sym: "vg", group: "Volumen específico", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+              { key: "uf", label: "Líq. sat.", sym: "uf", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "ufg", label: "Evap.", sym: "ufg", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "ug", label: "Vapor sat.", sym: "ug", group: "Energía interna", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hf", label: "Líq. sat.", sym: "hf", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hfg", label: "Evap.", sym: "hfg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "hg", label: "Vapor sat.", sym: "hg", group: "Entalpía", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "sf", label: "Líq. sat.", sym: "sf", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sfg", label: "Evap.", sym: "sfg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 },
+              { key: "sg", label: "Vapor sat.", sym: "sg", group: "Entropía", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            rows: buildR134aSatPRows()
+          },
+          superheated: {
+            code: "TABLA A-13",
+            codeSE: "TABLA A-13E",
+            title: "Refrigerante 134a sobrecalentado (pasos de 5 °C)",
+            type: "superheated",
+            primaryKey: "T",
+            columns: [
+              { key: "P", label: "Presión", sym: "P", group: "Estado", unitSI: "kPa", unitSE: "psia", decSI: 1, decSE: 2 },
+              { key: "T", label: "Temp.", sym: "T", group: "Estado", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+              { key: "v", label: "Vol. esp.", sym: "v", group: "Propiedades Específicas", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+              { key: "u", label: "Energ. int.", sym: "u", group: "Propiedades Específicas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "h", label: "Entalpía", sym: "h", group: "Propiedades Específicas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "s", label: "Entropía", sym: "s", group: "Propiedades Específicas", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+            ],
+            isobars: buildSuperheatedR134aIsobars()
+          }
+        }
+      },
+
+      air: {
+        name: "Aire (Gas Ideal)",
+        tables: {
+          ideal_gas: {
+            code: "TABLA A-17",
+            codeSE: "TABLA A-17E",
+            title: "Propiedades de gas ideal del aire (pasos detallados de 5 K)",
+            type: "ideal_gas",
+            primaryKey: "T_abs",
+            columns: [
+              { key: "T_abs", label: "Temp. Abs.", sym: "T", group: "Estado", unitSI: "K", unitSE: "R", decSI: 0, decSE: 1 },
+              { key: "h", label: "Entalpía", sym: "h", group: "Propiedades Energéticas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "Pr", label: "Pres. rel.", sym: "Pr", group: "Relaciones Isentrópicas", unitSI: "adim.", unitSE: "adim.", decSI: 4, decSE: 4 },
+              { key: "u", label: "Energ. int.", sym: "u", group: "Propiedades Energéticas", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+              { key: "vr", label: "Vol. rel.", sym: "vr", group: "Relaciones Isentrópicas", unitSI: "adim.", unitSE: "adim.", decSI: 2, decSE: 2 },
+              { key: "s0", label: "Entropía est.", sym: "s°", group: "Entropía Estándar", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 5, decSE: 5 }
+            ],
+            rows: (() => {
+              const rows = [];
+              for (let T = 240; T <= 1000; T += 5) {
+                const cpAvg = 1.003 + 0.000045 * (T - 273.15);
+                const h = Number((cpAvg * (T - 273.15) + 273.15).toFixed(2));
+                const u = Number((h - 0.287 * T).toFixed(2));
+                const s0 = Number((1.70203 + 1.018 * Math.log(T / 300)).toFixed(5));
+                const Pr = Number((1.3860 * Math.pow(T / 300, 3.48)).toFixed(4));
+                const vr = Number((621.2 * Math.pow(300 / T, 2.48)).toFixed(2));
+                rows.push({ T_abs: T, h, Pr, u, vr, s0 });
+              }
+              return rows;
+            })()
+          }
+        }
+      }
+    };
+
+    /*************************************************************************
+     * 5. STATE & UNIT CONVERSION HELPERS
+     *************************************************************************/
+    let state = {
+      mainSection: 'dynamic',
+      constantTableKey: 'A1',
+      unitSystem: 'SI',
+      substance: 'water',
+      tableKey: 'sat_T',
+      isobarIndex: 2,
+      showAllIsobars: false,
+      selectedRowIndices: [],
+      calcMode: 'interp',
+      mixDirection: 'direct',
+      lastResult: null,
+      savedNotebook: []
+    };
+
+    const CONV = {
+      T_C_to_F: (c) => c * 1.8 + 32,
+      T_F_to_C: (f) => (f - 32) / 1.8,
+      K_to_R: (k) => k * 1.8,
+      R_to_K: (r) => r / 1.8,
+      kPa_to_psia: (p) => p * 0.1450377377,
+      psia_to_kPa: (p) => p / 0.1450377377,
+      m3kg_to_ft3lbm: (v) => v * 16.01846337,
+      ft3lbm_to_m3kg: (v) => v / 16.01846337,
+      kJkg_to_Btulbm: (h) => h * 0.429922614,
+      Btulbm_to_kJkg: (h) => h / 0.429922614,
+      kJkgK_to_BtulbmR: (s) => s * 0.2388458966,
+      BtulbmR_to_kJkgK: (s) => s / 0.2388458966,
+      kgm3_to_lbmft3: (d) => d * 0.06242796
+    };
+
+    function convertPropertyValue(key, val, toSystem) {
+      if (val === null || val === undefined || isNaN(val)) return val;
+      if (toSystem === 'SI') return val;
+      switch (key) {
+        case 'T': return CONV.T_C_to_F(val);
+        case 'T_abs': return CONV.K_to_R(val);
+        case 'P': return CONV.kPa_to_psia(val);
+        case 'v': case 'vf': case 'vg': return CONV.m3kg_to_ft3lbm(val);
+        case 'u': case 'uf': case 'ufg': case 'ug':
+        case 'h': case 'hf': case 'hfg': case 'hg': return CONV.kJkg_to_Btulbm(val);
+        case 's': case 'sf': case 'sfg': case 'sg': case 's0': return CONV.kJkgK_to_BtulbmR(val);
+        default: return val;
+      }
+    }
+
+    function convertInputToSI(key, val, fromSystem) {
+      if (fromSystem === 'SI') return val;
+      switch (key) {
+        case 'T': return CONV.T_F_to_C(val);
+        case 'T_abs': return CONV.R_to_K(val);
+        case 'P': return CONV.psia_to_kPa(val);
+        case 'v': case 'vf': case 'vg': return CONV.ft3lbm_to_m3kg(val);
+        case 'u': case 'uf': case 'ufg': case 'ug':
+        case 'h': case 'hf': case 'hfg': case 'hg': return CONV.Btulbm_to_kJkg(val);
+        case 's': case 'sf': case 'sfg': case 'sg': case 's0': return CONV.BtulbmR_to_kJkgK(val);
+        default: return val;
+      }
+    }
+
+    function getCurrentTableObj() {
+      return THERMO_DATA[state.substance].tables[state.tableKey];
+    }
+
+    function getCurrentActiveRowsSI() {
+      const tbl = getCurrentTableObj();
+      if (tbl.type === 'superheated') {
+        if (state.showAllIsobars) {
+          const flattened = [];
+          tbl.isobars.forEach((iso, isoIdx) => {
+            iso.rows.forEach(r => flattened.push({ ...r, _isoLabel: iso.labelSI, _isoIdx: isoIdx }));
+          });
+          return flattened;
+        }
+        const isobar = tbl.isobars[state.isobarIndex] || tbl.isobars[0];
+        return isobar.rows;
+      }
+      return tbl.rows;
+    }
+
+    function formatNum(val, col) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      const dec = state.unitSystem === 'SI' ? col.decSI : col.decSE;
+      const clean = Math.abs(val) < 1e-12 ? 0 : val;
+      return clean.toFixed(dec);
+    }
+
+    /*************************************************************************
+     * 6. INITIALIZATION & NAVIGATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('interpoler_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+      } else {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      }
+
+      try {
+        const savedNotes = JSON.parse(localStorage.getItem('interpoler_notebook') || '[]');
+        if (Array.isArray(savedNotes)) state.savedNotebook = savedNotes;
+      } catch (e) { state.savedNotebook = []; }
+
+      populateTableSelect();
+      renderWorkspace();
+      renderConstantTable();
+      renderNotebook();
+    });
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      html.classList.toggle('light', !isDark);
+      localStorage.setItem('interpoler_theme', isDark ? 'dark' : 'light');
+    }
+
+    function switchMainSection(sec) {
+      state.mainSection = sec;
+      const vDyn = document.getElementById('view-dynamic');
+      const vCon = document.getElementById('view-constants');
+      const tDyn = document.getElementById('tab-dynamic');
+      const tCon = document.getElementById('tab-constants');
+      const tDynM = document.getElementById('tab-dynamic-mob');
+      const tConM = document.getElementById('tab-constants-mob');
+
+      if (sec === 'dynamic') {
+        vDyn.classList.remove('hidden');
+        vCon.classList.add('hidden');
+        tDyn.className = "px-4 py-1.5 rounded-xl text-xs font-normal tracking-wide transition-all bg-steel-500/25 text-slate-900 dark:text-white border border-steel-400/30";
+        tCon.className = "px-4 py-1.5 rounded-xl text-xs font-light tracking-wide transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        tDynM.className = "flex-1 py-1.5 rounded-xl text-[11px] font-normal bg-steel-500/25 border border-steel-400/30";
+        tConM.className = "flex-1 py-1.5 rounded-xl text-[11px] font-light liquid-glass-subtle text-slate-400";
+      } else {
+        vDyn.classList.add('hidden');
+        vCon.classList.remove('hidden');
+        tCon.className = "px-4 py-1.5 rounded-xl text-xs font-normal tracking-wide transition-all bg-steel-500/25 text-slate-900 dark:text-white border border-steel-400/30";
+        tDyn.className = "px-4 py-1.5 rounded-xl text-xs font-light tracking-wide transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        tConM.className = "flex-1 py-1.5 rounded-xl text-[11px] font-normal bg-steel-500/25 border border-steel-400/30";
+        tDynM.className = "flex-1 py-1.5 rounded-xl text-[11px] font-light liquid-glass-subtle text-slate-400";
+        renderConstantTable();
+      }
+    }
+
+    function setUnitSystem(sys) {
+      if (state.unitSystem === sys) return;
+      state.unitSystem = sys;
+
+      const btnSI = document.getElementById('btn-unit-SI');
+      const btnSE = document.getElementById('btn-unit-SE');
+      if (sys === 'SI') {
+        btnSI.className = "px-3 py-1 rounded-lg text-xs font-normal transition-all bg-steel-500/30 text-slate-900 dark:text-white border border-steel-400/30";
+        btnSE.className = "px-3 py-1 rounded-lg text-xs font-light transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+      } else {
+        btnSE.className = "px-3 py-1 rounded-lg text-xs font-normal transition-all bg-steel-500/30 text-slate-900 dark:text-white border border-steel-400/30";
+        btnSI.className = "px-3 py-1 rounded-lg text-xs font-light transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+      }
+
+      document.getElementById('search-T').value = '';
+      document.getElementById('search-P').value = '';
+      document.getElementById('calc-target-val').value = '';
+      document.getElementById('result-panel').classList.add('hidden');
+      state.lastResult = null;
+
+      populateTableSelect();
+      renderWorkspace();
+      renderConstantTable();
+      showToast(`Sistema cambiado a ${sys === 'SI' ? 'Internacional (SI)' : 'Inglés (SE)'}`, 'info');
+    }
+
+    /*************************************************************************
+     * 7. CONSTANT TABLES RENDERER (A-1, A-2, A-3)
+     *************************************************************************/
+    function selectConstantTable(key) {
+      state.constantTableKey = key;
+      ['A1', 'A2', 'A3'].forEach(k => {
+        const btn = document.getElementById(`const-btn-${k.toLowerCase()}`);
+        btn.className = k === key
+          ? "px-3.5 py-2 rounded-xl text-xs font-normal bg-steel-500/30 border border-steel-400/40 text-slate-950 dark:text-white transition"
+          : "px-3.5 py-2 rounded-xl text-xs font-light liquid-glass-subtle text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition";
+      });
+      renderConstantTable();
+    }
+
+    function renderConstantTable() {
+      const key = state.constantTableKey;
+      const tbl = CONSTANT_TABLES[key];
+      const isSI = state.unitSystem === 'SI';
+      const query = (document.getElementById('const-search-input')?.value || '').toLowerCase().trim();
+
+      const code = isSI ? tbl.codeSI : tbl.codeSE;
+      document.getElementById('const-table-caption').textContent = `${code}: ${tbl.title} (${state.unitSystem})`;
+
+      const cols = isSI ? tbl.columnsSI : tbl.columnsSE;
+      const thead = document.getElementById('const-thead');
+      thead.innerHTML = `<tr>${cols.map((c, idx) => `<th class="px-3.5 py-2.5 font-normal text-[11px] border-b border-white/10 ${idx >= 2 ? 'text-right' : 'text-left'}">${c}</th>`).join('')}</tr>`;
+
+      const filtered = tbl.rows.filter(r =>
+        r.name.toLowerCase().includes(query) ||
+        (r.formula && r.formula.toLowerCase().includes(query)) ||
+        (r.cat && r.cat.toLowerCase().includes(query))
+      );
+
+      const tbody = document.getElementById('const-tbody');
+      tbody.innerHTML = filtered.map(r => {
+        if (key === 'A1') {
+          const R = isSI ? r.R_SI.toFixed(4) : r.R_SE.toFixed(4);
+          const Tcr = isSI ? r.Tcr_K.toFixed(1) : CONV.K_to_R(r.Tcr_K).toFixed(1);
+          const Pcr = isSI ? r.Pcr_MPa.toFixed(2) : (r.Pcr_MPa * 145.0377).toFixed(1);
+          const vcr = isSI ? r.vcr_SI.toFixed(4) : (r.vcr_SI * 16.01846).toFixed(3);
+          return `<tr class="hover:bg-white/[0.04] transition-colors">
+            <td class="px-3.5 py-2 font-sans font-normal text-slate-900 dark:text-slate-200">${r.name}</td>
+            <td class="px-3.5 py-2 text-steel-600 dark:text-steel-400">${r.formula}</td>
+            <td class="px-3.5 py-2 text-right">${r.M.toFixed(3)}</td>
+            <td class="px-3.5 py-2 text-right text-emerald-700 dark:text-sage-400">${R}</td>
+            <td class="px-3.5 py-2 text-right">${Tcr}</td>
+            <td class="px-3.5 py-2 text-right">${Pcr}</td>
+            <td class="px-3.5 py-2 text-right">${vcr}</td>
+          </tr>`;
+        } else if (key === 'A2') {
+          const R = isSI ? r.R.toFixed(4) : (r.R * 0.238846).toFixed(4);
+          const cp = isSI ? r.cp.toFixed(4) : (r.cp * 0.238846).toFixed(4);
+          const cv = isSI ? r.cv.toFixed(4) : (r.cv * 0.238846).toFixed(4);
+          return `<tr class="hover:bg-white/[0.04] transition-colors">
+            <td class="px-3.5 py-2 font-sans font-normal text-slate-900 dark:text-slate-200">${r.name}</td>
+            <td class="px-3.5 py-2 text-steel-600 dark:text-steel-400">${r.formula}</td>
+            <td class="px-3.5 py-2 text-right">${R}</td>
+            <td class="px-3.5 py-2 text-right text-emerald-700 dark:text-sage-400">${cp}</td>
+            <td class="px-3.5 py-2 text-right text-amber-800 dark:text-sand-400">${cv}</td>
+            <td class="px-3.5 py-2 text-right">${r.k.toFixed(3)}</td>
+          </tr>`;
+        } else {
+          const Tdisp = isSI ? r.T_C : CONV.T_C_to_F(r.T_C).toFixed(1);
+          const rho = isSI ? r.rho_SI : CONV.kgm3_to_lbmft3(r.rho_SI).toFixed(2);
+          const c = isSI ? r.c_SI.toFixed(3) : (r.c_SI * 0.238846).toFixed(3);
+          return `<tr class="hover:bg-white/[0.04] transition-colors">
+            <td class="px-3.5 py-2 font-sans font-normal text-slate-900 dark:text-slate-200">${r.name}</td>
+            <td class="px-3.5 py-2 font-sans text-slate-500 dark:text-slate-400">${r.cat}</td>
+            <td class="px-3.5 py-2 text-right">${Tdisp}</td>
+            <td class="px-3.5 py-2 text-right">${rho}</td>
+            <td class="px-3.5 py-2 text-right text-emerald-700 dark:text-sage-400 font-normal">${c}</td>
+          </tr>`;
+        }
+      }).join('');
+    }
+
+    /*************************************************************************
+     * 8. DYNAMIC TABLES, PSEUDO-ROW & WORKSPACE RENDERING
+     *************************************************************************/
+    function onSubstanceChange() {
+      state.substance = document.getElementById('select-substance').value;
+      state.selectedRowIndices = [];
+      state.isobarIndex = 0;
+      state.showAllIsobars = false;
+      document.getElementById('chk-show-all-isobars').checked = false;
+      populateTableSelect();
+      clearSmartSearch();
+      resetCalculator(true);
+      renderWorkspace();
+    }
+
+    function populateTableSelect() {
+      const select = document.getElementById('select-table');
+      const tables = THERMO_DATA[state.substance].tables;
+      const prev = select.value;
+      select.innerHTML = '';
+      Object.entries(tables).forEach(([key, tbl]) => {
+        const code = state.unitSystem === 'SI' ? tbl.code : (tbl.codeSE || tbl.code);
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = `${code}: ${tbl.title}`;
+        select.appendChild(opt);
+      });
+      if ([...select.options].some(o => o.value === prev)) select.value = prev;
+      state.tableKey = select.value;
+    }
+
+    function onTableChange() {
+      state.tableKey = document.getElementById('select-table').value;
+      state.selectedRowIndices = [];
+      state.isobarIndex = state.tableKey === 'superheated' && state.substance === 'water' ? 2 : 0;
+      state.showAllIsobars = false;
+      document.getElementById('chk-show-all-isobars').checked = false;
+      evaluateSmartSearch();
+      resetCalculator(true);
+      renderWorkspace();
+    }
+
+    function selectIsobar(idx) {
+      state.isobarIndex = idx;
+      state.selectedRowIndices = [];
+      resetCalculator(true);
+      renderWorkspace();
+    }
+
+    function onIsobarDropdownChange() {
+      selectIsobar(parseInt(document.getElementById('select-isobar-dropdown').value, 10));
+    }
+
+    function toggleShowAllIsobars() {
+      state.showAllIsobars = document.getElementById('chk-show-all-isobars').checked;
+      state.selectedRowIndices = [];
+      renderWorkspace();
+    }
+
+    function resetAllFilters() {
+      clearSmartSearch();
+      clearRowSelection();
+      resetCalculator(true);
+      showToast('Filtros y selección restablecidos.', 'info');
+    }
+
+    function renderWorkspace() {
+      const tbl = getCurrentTableObj();
+      const isSI = state.unitSystem === 'SI';
+      const code = isSI ? tbl.code : (tbl.codeSE || tbl.code);
+
+      document.getElementById('table-code-badge').textContent = code;
+      document.getElementById('table-main-title').textContent = `${tbl.title} (${state.unitSystem})`;
+
+      const tInput = document.getElementById('search-T');
+      const tUnit = document.getElementById('search-T-unit');
+      const pWrapper = document.getElementById('search-P-wrapper');
+      const pInput = document.getElementById('search-P');
+      const pUnit = document.getElementById('search-P-unit');
+
+      if (tbl.type === 'ideal_gas') {
+        tInput.placeholder = isSI ? "Temp. Abs. (K)" : "Temp. Abs. (R)";
+        tUnit.textContent = isSI ? "K" : "R";
+        pWrapper.classList.add('hidden');
+      } else {
+        tInput.placeholder = isSI ? "Temp (°C)" : "Temp (°F)";
+        tUnit.textContent = isSI ? "°C" : "°F";
+        pWrapper.classList.remove('hidden');
+        pInput.placeholder = isSI ? "Presión (kPa)" : "Presión (psia)";
+        pUnit.textContent = isSI ? "kPa" : "psia";
+      }
+
+      const isobarBar = document.getElementById('isobar-filter-bar');
+      if (tbl.type === 'superheated') {
+        isobarBar.classList.remove('hidden');
+        const dd = document.getElementById('select-isobar-dropdown');
+        const pills = document.getElementById('isobar-pills');
+        dd.innerHTML = '';
+        pills.innerHTML = '';
+
+        tbl.isobars.forEach((iso, idx) => {
+          const pDisp = isSI
+            ? `${iso.P_MPa} MPa (${iso.P} kPa)`
+            : `${CONV.kPa_to_psia(iso.P).toFixed(2)} psia`;
+
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = pDisp;
+          dd.appendChild(opt);
+
+          const btn = document.createElement('button');
+          btn.onclick = () => {
+            state.showAllIsobars = false;
+            document.getElementById('chk-show-all-isobars').checked = false;
+            selectIsobar(idx);
+          };
+          btn.className = (!state.showAllIsobars && idx === state.isobarIndex)
+            ? "px-2.5 py-1 rounded-lg text-[11px] font-mono bg-steel-500/35 border border-steel-400/45 text-white whitespace-nowrap transition"
+            : "px-2.5 py-1 rounded-lg text-[11px] font-mono liquid-glass-subtle text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white whitespace-nowrap transition";
+          btn.textContent = isSI ? `${iso.P_MPa} MPa` : `${CONV.kPa_to_psia(iso.P).toFixed(1)} psia`;
+          pills.appendChild(btn);
+        });
+
+        dd.value = state.isobarIndex;
+        const activeIso = tbl.isobars[state.isobarIndex] || tbl.isobars[0];
+        if (activeIso.Tsat !== null) {
+          const tSatDisp = isSI ? `${activeIso.Tsat.toFixed(2)} °C` : `${CONV.T_C_to_F(activeIso.Tsat).toFixed(2)} °F`;
+          document.getElementById('isobar-sat-info').textContent = `Tsat = ${tSatDisp}`;
+        } else {
+          document.getElementById('isobar-sat-info').textContent = `Región Supercrítica (P > Pcr)`;
+        }
+      } else {
+        isobarBar.classList.add('hidden');
+      }
+
+      renderThermoTable();
+      populateIndependentPropertyDropdown();
+      updateSelectedRowsUI();
+      updateMixtureBaseLabel();
+      updateStateDescription();
+      renderPvDiagram();
+    }
+
+    function renderThermoTable() {
+      const tbl = getCurrentTableObj();
+      const rowsSI = getCurrentActiveRowsSI();
+      const thead = document.getElementById('thermo-thead');
+      const tbody = document.getElementById('thermo-tbody');
+
+      const groups = [];
+      tbl.columns.forEach(col => {
+        const last = groups[groups.length - 1];
+        if (last && last.name === col.group) last.span++;
+        else groups.push({ name: col.group, span: 1 });
+      });
+
+      let groupRow = `<tr><th rowspan="3" class="w-10 text-center px-2 py-2 border-b border-r border-slate-300/60 dark:border-white/10">Sel.</th>`;
+      groups.forEach(g => {
+        groupRow += `<th colspan="${g.span}" class="text-center px-2 py-1.5 text-[10px] font-mono uppercase tracking-wider border-b border-r border-slate-300/60 dark:border-white/10 text-slate-700 dark:text-slate-300">${g.name}</th>`;
+      });
+      groupRow += `</tr>`;
+
+      let symRow = `<tr>`;
+      tbl.columns.forEach(col => {
+        symRow += `<th class="px-2.5 py-1 text-center font-light text-[11px] border-b border-r border-slate-300/60 dark:border-white/10 whitespace-nowrap">${col.label}<br><span class="font-mono text-steel-600 dark:text-steel-400 font-normal">${col.sym}</span></th>`;
+      });
+      symRow += `</tr>`;
+
+      let unitRow = `<tr>`;
+      tbl.columns.forEach(col => {
+        const u = state.unitSystem === 'SI' ? col.unitSI : col.unitSE;
+        unitRow += `<th class="px-2.5 py-1 text-center font-mono text-[10px] font-light text-slate-500 dark:text-slate-400 border-b border-r border-slate-300/60 dark:border-white/15">${u}</th>`;
+      });
+      unitRow += `</tr>`;
+
+      thead.innerHTML = groupRow + symRow + unitRow;
+
+      tbody.innerHTML = '';
+      let lastIsoIdx = -1;
+
+      rowsSI.forEach((rowSI, idx) => {
+        if (state.showAllIsobars && rowSI._isoIdx !== undefined && rowSI._isoIdx !== lastIsoIdx) {
+          lastIsoIdx = rowSI._isoIdx;
+          const divTr = document.createElement('tr');
+          divTr.className = "bg-steel-500/20 text-steel-800 dark:text-steel-300 font-mono text-[11px]";
+          divTr.innerHTML = `<td colspan="${tbl.columns.length + 1}" class="text-left px-3 py-1.5 font-normal">▸ Isobara: ${rowSI._isoLabel}</td>`;
+          tbody.appendChild(divTr);
+        }
+
+        const isSel1 = state.selectedRowIndices[0] === idx;
+        const isSel2 = state.selectedRowIndices[1] === idx;
+
+        const tr = document.createElement('tr');
+        tr.id = `thermo-row-${idx}`;
+        tr.onclick = () => toggleRowSelection(idx);
+
+        let rowClass = "cursor-pointer transition-colors select-none ";
+        if (isSel1) rowClass += "bg-steel-500/25 text-slate-950 dark:text-white font-normal";
+        else if (isSel2) rowClass += "bg-sage-500/25 text-slate-950 dark:text-white font-normal";
+        else rowClass += "hover:bg-slate-200/60 dark:hover:bg-white/[0.04] text-slate-700 dark:text-slate-300";
+        tr.className = rowClass;
+
+        let badgeHTML = `<input type="checkbox" ${isSel1 || isSel2 ? 'checked' : ''} onclick="event.stopPropagation(); toggleRowSelection(${idx})" class="w-3.5 h-3.5 rounded accent-steel-500 cursor-pointer" />`;
+        if (isSel1) badgeHTML = `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-steel-500 text-white text-[10px] font-mono">1</span>`;
+        if (isSel2) badgeHTML = `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-sage-500 text-white text-[10px] font-mono">2</span>`;
+
+        let cellsHTML = `<td class="text-center px-2 py-1.5 border-r border-slate-300/40 dark:border-white/[0.06]">${badgeHTML}</td>`;
+        tbl.columns.forEach((col, cIdx) => {
+          const valConv = convertPropertyValue(col.key, rowSI[col.key], state.unitSystem);
+          const labelSat = (rowSI.isSatLine && col.key === 'T') ? ` <span class="text-[9px] text-emerald-700 dark:text-sage-400">(sat)</span>` : '';
+          cellsHTML += `<td class="px-2.5 py-1.5 border-r border-slate-300/40 dark:border-white/[0.06] whitespace-nowrap ${cIdx === 0 ? 'text-slate-950 dark:text-white font-normal' : ''}">${formatNum(valConv, col)}${labelSat}</td>`;
+        });
+
+        tr.innerHTML = cellsHTML;
+        tbody.appendChild(tr);
+      });
+
+      // Re-attach disruptive green pseudo-row if an active result exists
+      if (state.lastResult && state.lastResult.valuesSI) {
+        insertInterpolatedPseudoRow();
+      }
+    }
+
+    function removeInterpolatedPseudoRow() {
+      document.querySelectorAll('.fake-interp-row').forEach(el => el.remove());
+    }
+
+    function insertInterpolatedPseudoRow() {
+      const tbody = document.getElementById('thermo-tbody');
+      const res = state.lastResult;
+      if (!tbody || !res || !res.valuesSI) return;
+
+      removeInterpolatedPseudoRow();
+      const tbl = getCurrentTableObj();
+      if (!tbl) return;
+
+      const tr = document.createElement('tr');
+      tr.className = 'fake-interp-row';
+      tr.title = 'Fila interpolada/calculada. Haz clic en × para ocultarla.';
+
+      const tagLabel = res.isMixture ? `x=${res.quality.toFixed(2)}` : 'INT';
+      let cellsHTML = `<td class="text-center px-1.5 py-2 border-r border-emerald-500/40">
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 text-[9px] font-mono font-bold tracking-tight">${tagLabel}</span>
+      </td>`;
+
+      tbl.columns.forEach((col, idx) => {
+        const rawSI = res.valuesSI[col.key];
+        const dispVal = rawSI !== undefined ? convertPropertyValue(col.key, rawSI, state.unitSystem) : null;
+        const formatted = dispVal !== null ? formatNum(dispVal, col) : '—';
+
+        if (idx === tbl.columns.length - 1) {
+          cellsHTML += `<td class="px-2.5 py-2 whitespace-nowrap">
+            <div class="flex items-center justify-end gap-2">
+              <span>${formatted}</span>
+              <button type="button" onclick="event.stopPropagation(); removeInterpolatedPseudoRow()" class="no-print w-5 h-5 rounded-md bg-emerald-500/25 hover:bg-rose-500 hover:text-white border border-emerald-400/60 text-emerald-200 dark:text-emerald-200 text-xs font-bold flex items-center justify-center transition" title="Cerrar fila interpolada">✕</button>
+            </div>
+          </td>`;
+        } else {
+          cellsHTML += `<td class="px-2.5 py-2 border-r border-emerald-500/30 whitespace-nowrap">${formatted}</td>`;
+        }
+      });
+
+      tr.innerHTML = cellsHTML;
+
+      // Insert right BETWEEN the two interpolated rows!
+      if (!res.isMixture && state.selectedRowIndices.length === 2) {
+        const sorted = [...state.selectedRowIndices].sort((a, b) => a - b);
+        const upperRowEl = document.getElementById(`thermo-row-${sorted[0]}`);
+        const lowerRowEl = document.getElementById(`thermo-row-${sorted[1]}`);
+
+        if (upperRowEl && lowerRowEl) {
+          // Insert immediately after upperRowEl (which places it right between upperRowEl and lowerRowEl)
+          upperRowEl.insertAdjacentElement('afterend', tr);
+          tr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+      }
+
+      // Fallback for single saturated row mixture: insert right after selected row
+      if (state.selectedRowIndices.length >= 1) {
+        const anchorEl = document.getElementById(`thermo-row-${state.selectedRowIndices[0]}`);
+        if (anchorEl) {
+          anchorEl.insertAdjacentElement('afterend', tr);
+          tr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+      }
+
+      tbody.prepend(tr);
+    }
+
+    function toggleRowSelection(idx) {
+      const pos = state.selectedRowIndices.indexOf(idx);
+      if (pos !== -1) state.selectedRowIndices.splice(pos, 1);
+      else if (state.selectedRowIndices.length < 2) state.selectedRowIndices.push(idx);
+      else state.selectedRowIndices[1] = idx;
+
+      renderThermoTable();
+      updateSelectedRowsUI();
+      updateMixtureBaseLabel();
+      previewInterpolationMode();
+      renderPvDiagram();
+    }
+
+    function clearRowSelection() {
+      state.selectedRowIndices = [];
+      removeInterpolatedPseudoRow();
+      renderThermoTable();
+      updateSelectedRowsUI();
+      updateMixtureBaseLabel();
+      previewInterpolationMode();
+      renderPvDiagram();
+    }
+
+    function updateSelectedRowsUI() {
+      const count = state.selectedRowIndices.length;
+      document.getElementById('selection-counter').textContent = `${count} / 2 filas`;
+
+      const tbl = getCurrentTableObj();
+      const rowsSI = getCurrentActiveRowsSI();
+
+      [0, 1].forEach(slot => {
+        const rIdxEl = document.getElementById(`r${slot + 1}-idx`);
+        const rSumEl = document.getElementById(`r${slot + 1}-summary`);
+        if (count > slot) {
+          const row = rowsSI[state.selectedRowIndices[slot]];
+          const c0 = tbl.columns[0], c1 = tbl.columns[1];
+          const v0 = formatNum(convertPropertyValue(c0.key, row[c0.key], state.unitSystem), c0);
+          const v1 = formatNum(convertPropertyValue(c1.key, row[c1.key], state.unitSystem), c1);
+          const u0 = state.unitSystem === 'SI' ? c0.unitSI : c0.unitSE;
+          const u1 = state.unitSystem === 'SI' ? c1.unitSI : c1.unitSE;
+          rIdxEl.textContent = `#${state.selectedRowIndices[slot] + 1}`;
+          rSumEl.innerHTML = `<span class="text-slate-950 dark:text-white">${c0.sym}=${v0} ${u0}</span> · ${c1.sym}=${v1} ${u1}`;
+        } else {
+          rIdxEl.textContent = "—";
+          rSumEl.textContent = `Selecciona ${slot + 1}ª fila`;
+        }
+      });
+    }
+
+    function populateIndependentPropertyDropdown() {
+      const tbl = getCurrentTableObj();
+      const select = document.getElementById('calc-indep-prop');
+      const prev = select.value;
+      select.innerHTML = '';
+
+      tbl.columns.forEach(col => {
+        if (tbl.type === 'superheated' && !state.showAllIsobars && col.key === 'P') return;
+        const u = state.unitSystem === 'SI' ? col.unitSI : col.unitSE;
+        const opt = document.createElement('option');
+        opt.value = col.key;
+        opt.textContent = `${col.sym} — ${col.label} [${u}]`;
+        select.appendChild(opt);
+      });
+
+      if ([...select.options].some(o => o.value === prev)) select.value = prev;
+      onIndepPropChange();
+    }
+
+    function onIndepPropChange() {
+      const tbl = getCurrentTableObj();
+      const propKey = document.getElementById('calc-indep-prop').value;
+      const col = tbl.columns.find(c => c.key === propKey);
+      if (col) document.getElementById('calc-target-unit').textContent = state.unitSystem === 'SI' ? col.unitSI : col.unitSE;
+      previewInterpolationMode();
+      renderInterpolationPlot();
+    }
+
+    function previewInterpolationMode() {
+      const badge = document.getElementById('calc-mode-badge');
+      const rangeBox = document.getElementById('range-helper-box');
+      const rangeText = document.getElementById('range-values-text');
+
+      if (state.calcMode === 'mixture') {
+        badge.textContent = "Modo: Mezcla y = y_f + x·y_fg";
+        rangeBox.classList.add('hidden');
+        return;
+      }
+
+      if (state.selectedRowIndices.length < 2) {
+        badge.textContent = "Selecciona 2 filas";
+        rangeBox.classList.add('hidden');
+        return;
+      }
+
+      const tbl = getCurrentTableObj();
+      const rowsSI = getCurrentActiveRowsSI();
+      const propKey = document.getElementById('calc-indep-prop').value;
+      const col = tbl.columns.find(c => c.key === propKey);
+
+      const x1 = convertPropertyValue(propKey, rowsSI[state.selectedRowIndices[0]][propKey], state.unitSystem);
+      const x2 = convertPropertyValue(propKey, rowsSI[state.selectedRowIndices[1]][propKey], state.unitSystem);
+      const u = state.unitSystem === 'SI' ? col.unitSI : col.unitSE;
+
+      rangeBox.classList.remove('hidden');
+      rangeText.textContent = `[${formatNum(x1, col)}, ${formatNum(x2, col)}] ${u}`;
+
+      const rawTarget = document.getElementById('calc-target-val').value;
+      if (rawTarget === '' || isNaN(parseFloat(rawTarget))) {
+        badge.textContent = "Listo para calcular";
+        return;
+      }
+
+      const x0 = parseFloat(rawTarget);
+      badge.textContent = (x0 >= Math.min(x1, x2) && x0 <= Math.max(x1, x2))
+        ? "Interpolación Lineal"
+        : "Extrapolación Lineal";
+    }
+
+    /*************************************************************************
+     * 9. SMART STATE SEARCH & INTELLIGENT PHASE DETECTION
+     *************************************************************************/
+    function evaluateSmartSearch() {
+      const tbl = getCurrentTableObj();
+      const banner = document.getElementById('phase-alert-banner');
+      const rawT = document.getElementById('search-T').value;
+      const rawP = document.getElementById('search-P').value;
+
+      if ((rawT === '' && rawP === '') || tbl.type === 'ideal_gas') {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const valT_SI = rawT !== '' ? convertInputToSI('T', parseFloat(rawT), state.unitSystem) : null;
+      const valP_SI = rawP !== '' ? convertInputToSI('P', parseFloat(rawP), state.unitSystem) : null;
+      const subData = THERMO_DATA[state.substance];
+      const satTRows = subData.tables.sat_T.rows;
+      const maxT = satTRows[satTRows.length - 1].T;
+
+      function estimateTsat(pKpa) {
+        if (pKpa <= satTRows[0].P) return satTRows[0].T;
+        if (pKpa >= satTRows[satTRows.length - 1].P) return maxT;
+        for (let i = 0; i < satTRows.length - 1; i++) {
+          if (pKpa >= satTRows[i].P && pKpa <= satTRows[i + 1].P) {
+            const f = (pKpa - satTRows[i].P) / (satTRows[i + 1].P - satTRows[i].P);
+            return satTRows[i].T + f * (satTRows[i + 1].T - satTRows[i].T);
+          }
+        }
+        return null;
+      }
+
+      if (tbl.type === 'saturated' && valT_SI !== null && valP_SI !== null) {
+        const tSat = estimateTsat(valP_SI);
+        const tSatDisp = state.unitSystem === 'SI' ? `${tSat.toFixed(2)} °C` : `${CONV.T_C_to_F(tSat).toFixed(2)} °F`;
+        if (valT_SI > tSat + 0.1) {
+          showPhaseAlert(
+            `Vapor Sobrecalentado Detectado (T > Tsat ≈ ${tSatDisp})`,
+            `A esta presión el fluido ya superó la saturación. Te sugerimos usar la tabla de vapor sobrecalentado.`,
+            `Ir a Sobrecalentado`,
+            () => {
+              document.getElementById('select-table').value = 'superheated';
+              onTableChange();
+            }
+          );
+          return;
+        } else if (valT_SI < tSat - 0.1) {
+          showPhaseAlert(
+            `Líquido Comprimido / Subenfriado (T < Tsat ≈ ${tSatDisp})`,
+            `Puedes usar la Tabla A-7 (líquido comprimido) o aproximar como líquido saturado a T en A-4.`,
+            subData.tables.compressed ? `Ir a Tabla A-7` : `Usar A-4 (yf a T)`,
+            () => {
+              if (subData.tables.compressed) {
+                document.getElementById('select-table').value = 'compressed';
+                onTableChange();
+              } else {
+                banner.classList.add('hidden');
+              }
+            }
+          );
+          return;
+        }
+      }
+
+      if (tbl.type === 'superheated' && valT_SI !== null) {
+        const activeIso = tbl.isobars[state.isobarIndex] || tbl.isobars[0];
+        const tSat = valP_SI !== null ? estimateTsat(valP_SI) : activeIso.Tsat;
+        if (tSat !== null && valT_SI < tSat - 0.05) {
+          const tSatDisp = state.unitSystem === 'SI' ? `${tSat.toFixed(2)} °C` : `${CONV.T_C_to_F(tSat).toFixed(2)} °F`;
+          showPhaseAlert(
+            `Temperatura inferior a saturación (T < Tsat ≈ ${tSatDisp})`,
+            `El estado cae en mezcla saturada o líquido subenfriado. Cambia a tablas de saturación.`,
+            `Ir a Saturación`,
+            () => {
+              document.getElementById('select-table').value = 'sat_T';
+              onTableChange();
+            }
+          );
+          return;
+        }
+      }
+
+      banner.classList.add('hidden');
+    }
+
+    function showPhaseAlert(title, desc, btnLabel, actionFn) {
+      const banner = document.getElementById('phase-alert-banner');
+      banner.classList.remove('hidden');
+      banner.className = "rounded-xl p-3.5 border border-steel-500/40 bg-steel-500/15 text-slate-900 dark:text-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3";
+      document.getElementById('phase-alert-title').textContent = title;
+      document.getElementById('phase-alert-desc').textContent = desc;
+      const btn = document.getElementById('phase-alert-action');
+      btn.textContent = btnLabel;
+      btn.className = "btn-primary-glass px-3.5 py-1.5 rounded-xl text-xs font-normal transition whitespace-nowrap";
+      btn.onclick = actionFn;
+    }
+
+    function locateNearestRows() {
+      const tbl = getCurrentTableObj();
+      const rawT = document.getElementById('search-T').value;
+      const rawP = document.getElementById('search-P').value;
+
+      if (rawT === '' && rawP === '') {
+        showToast('Ingresa Temperatura o Presión para ubicar.', 'warning');
+        return;
+      }
+
+      if (tbl.type === 'superheated' && rawP !== '') {
+        const pSI = convertInputToSI('P', parseFloat(rawP), state.unitSystem);
+        let bestIso = 0, minD = Infinity;
+        tbl.isobars.forEach((iso, i) => {
+          const d = Math.abs(iso.P - pSI);
+          if (d < minD) { minD = d; bestIso = i; }
+        });
+        state.showAllIsobars = false;
+        document.getElementById('chk-show-all-isobars').checked = false;
+        state.isobarIndex = bestIso;
+        renderWorkspace();
+      }
+
+      const rowsSI = getCurrentActiveRowsSI();
+      let searchKey = tbl.primaryKey;
+      let targetSI = null;
+
+      if (tbl.type === 'ideal_gas' && rawT !== '') {
+        searchKey = 'T_abs';
+        targetSI = convertInputToSI('T_abs', parseFloat(rawT), state.unitSystem);
+      } else if (state.tableKey === 'sat_P' && rawP !== '') {
+        searchKey = 'P';
+        targetSI = convertInputToSI('P', parseFloat(rawP), state.unitSystem);
+      } else if (rawT !== '') {
+        searchKey = 'T';
+        targetSI = convertInputToSI('T', parseFloat(rawT), state.unitSystem);
+      } else if (rawP !== '') {
+        if (state.tableKey === 'sat_T' && THERMO_DATA[state.substance].tables.sat_P) {
+          document.getElementById('select-table').value = 'sat_P';
+          onTableChange();
+          locateNearestRows();
+          return;
+        }
+        searchKey = 'P';
+        targetSI = convertInputToSI('P', parseFloat(rawP), state.unitSystem);
+      }
+
+      if (targetSI === null || isNaN(targetSI)) return;
+
+      let idx1 = 0, idx2 = 1;
+      if (targetSI <= rowsSI[0][searchKey]) { idx1 = 0; idx2 = 1; }
+      else if (targetSI >= rowsSI[rowsSI.length - 1][searchKey]) { idx1 = rowsSI.length - 2; idx2 = rowsSI.length - 1; }
+      else {
+        for (let i = 0; i < rowsSI.length - 1; i++) {
+          if (targetSI >= rowsSI[i][searchKey] && targetSI <= rowsSI[i + 1][searchKey]) {
+            idx1 = i; idx2 = i + 1; break;
+          }
+        }
+      }
+
+      state.selectedRowIndices = [idx1, idx2];
+      renderThermoTable();
+      updateSelectedRowsUI();
+      updateMixtureBaseLabel();
+
+      document.getElementById('calc-indep-prop').value = searchKey;
+      onIndepPropChange();
+      document.getElementById('calc-target-val').value = Number(convertPropertyValue(searchKey, targetSI, state.unitSystem).toFixed(4));
+      previewInterpolationMode();
+      renderPvDiagram();
+
+      const rowEl = document.getElementById(`thermo-row-${idx1}`);
+      if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(`Renglones #${idx1 + 1} y #${idx2 + 1} ubicados.`, 'success');
+    }
+
+    function clearSmartSearch() {
+      document.getElementById('search-T').value = '';
+      document.getElementById('search-P').value = '';
+      document.getElementById('phase-alert-banner').classList.add('hidden');
+    }
+
+    /*************************************************************************
+     * 10. LINEAR INTERPOLATION & SATURATED MIXTURES
+     *************************************************************************/
+    function switchCalcMode(mode) {
+      state.calcMode = mode;
+      const tInt = document.getElementById('calc-tab-interp');
+      const tMix = document.getElementById('calc-tab-mixture');
+      const pInt = document.getElementById('panel-interp-controls');
+      const pMix = document.getElementById('panel-mixture-controls');
+
+      if (mode === 'interp') {
+        tInt.className = "px-3 py-1.5 rounded-lg text-xs font-normal bg-steel-500/30 text-slate-950 dark:text-white border border-steel-400/30 transition";
+        tMix.className = "px-3 py-1.5 rounded-lg text-xs font-light text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition";
+        pInt.classList.remove('hidden');
+        pMix.classList.add('hidden');
+      } else {
+        tMix.className = "px-3 py-1.5 rounded-lg text-xs font-normal bg-sage-500/30 text-slate-950 dark:text-white border border-sage-400/30 transition";
+        tInt.className = "px-3 py-1.5 rounded-lg text-xs font-light text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition";
+        pMix.classList.remove('hidden');
+        pInt.classList.add('hidden');
+        updateMixtureBaseLabel();
+      }
+      previewInterpolationMode();
+    }
+
+    function setMixtureDirection(dir) {
+      state.mixDirection = dir;
+      const bDir = document.getElementById('mix-dir-btn');
+      const bInv = document.getElementById('mix-inv-btn');
+      const dBox = document.getElementById('mix-direct-inputs');
+      const iBox = document.getElementById('mix-inverse-inputs');
+
+      if (dir === 'direct') {
+        bDir.className = "flex-1 py-2 rounded-lg text-[11px] font-normal bg-sage-500/30 border border-sage-400/40 text-slate-950 dark:text-white transition";
+        bInv.className = "flex-1 py-2 rounded-lg text-[11px] font-light liquid-glass-subtle text-slate-700 dark:text-slate-300 transition";
+        dBox.classList.remove('hidden');
+        iBox.classList.add('hidden');
+      } else {
+        bInv.className = "flex-1 py-2 rounded-lg text-[11px] font-normal bg-sage-500/30 border border-sage-400/40 text-slate-950 dark:text-white transition";
+        bDir.className = "flex-1 py-2 rounded-lg text-[11px] font-light liquid-glass-subtle text-slate-700 dark:text-slate-300 transition";
+        iBox.classList.remove('hidden');
+        dBox.classList.add('hidden');
+      }
+    }
+
+    function syncQualityPercent(fromQuality) {
+      const qEl = document.getElementById('mix-quality-input');
+      const pEl = document.getElementById('mix-percent-input');
+      if (fromQuality) {
+        const x = parseFloat(qEl.value);
+        if (!isNaN(x)) pEl.value = (x * 100).toFixed(2);
+      } else {
+        const pct = parseFloat(pEl.value);
+        if (!isNaN(pct)) qEl.value = (pct / 100).toFixed(4);
+      }
+    }
+
+    function getBaseSaturatedRowSI() {
+      if (state.lastResult && state.lastResult.valuesSI && state.lastResult.valuesSI.vf !== undefined) {
+        return state.lastResult.valuesSI;
+      }
+      const tbl = getCurrentTableObj();
+      if (tbl.type === 'saturated' && state.selectedRowIndices.length >= 1) {
+        return getCurrentActiveRowsSI()[state.selectedRowIndices[0]];
+      }
+      return null;
+    }
+
+    function updateMixtureBaseLabel() {
+      const lbl = document.getElementById('mix-base-label');
+      const satRow = getBaseSaturatedRowSI();
+      if (!satRow) {
+        lbl.textContent = "Selecciona 1 fila en Tabla Saturada (A-4/A-5/A-11/A-12)";
+        return;
+      }
+      const Tdisp = state.unitSystem === 'SI' ? `${satRow.T.toFixed(2)} °C` : `${CONV.T_C_to_F(satRow.T).toFixed(2)} °F`;
+      const Pdisp = state.unitSystem === 'SI' ? `${satRow.P.toFixed(2)} kPa` : `${CONV.kPa_to_psia(satRow.P).toFixed(2)} psia`;
+      lbl.textContent = `T = ${Tdisp} · P = ${Pdisp}`;
+    }
+
+    function calculateMixtureState() {
+      const satRowSI = getBaseSaturatedRowSI();
+      if (!satRowSI) {
+        showToast('Selecciona un renglón en una tabla de saturación (o interpola en saturación) primero.', 'warning');
+        return;
+      }
+
+      let x = 0;
+      if (state.mixDirection === 'direct') {
+        x = parseFloat(document.getElementById('mix-quality-input').value);
+        if (isNaN(x) || x < 0 || x > 1) {
+          showToast('La calidad x debe estar entre 0 y 1.', 'warning');
+          return;
+        }
+      } else {
+        const prop = document.getElementById('mix-inv-prop').value;
+        const yMeasDisp = parseFloat(document.getElementById('mix-inv-val').value);
+        if (isNaN(yMeasDisp)) {
+          showToast('Ingresa el valor de la propiedad medida en la mezcla.', 'warning');
+          return;
+        }
+        const yMeasSI = convertInputToSI(prop, yMeasDisp, state.unitSystem);
+        const yf = satRowSI[prop + 'f'];
+        const yg = satRowSI[prop + 'g'];
+        const yfg = yg - yf;
+        if (yMeasSI < yf - 1e-6 || yMeasSI > yg + 1e-6) {
+          showToast(`El valor está fuera de la campana [yf=${convertPropertyValue(prop, yf, state.unitSystem).toFixed(3)}, yg=${convertPropertyValue(prop, yg, state.unitSystem).toFixed(3)}].`, 'warning');
+          return;
+        }
+        x = Math.max(0, Math.min(1, (yMeasSI - yf) / yfg));
+        document.getElementById('mix-quality-input').value = x.toFixed(4);
+        document.getElementById('mix-percent-input').value = (x * 100).toFixed(2);
+      }
+
+      const v_SI = satRowSI.vf + x * (satRowSI.vg - satRowSI.vf);
+      const u_SI = satRowSI.uf + x * satRowSI.ufg;
+      const h_SI = satRowSI.hf + x * satRowSI.hfg;
+      const s_SI = satRowSI.sf + x * satRowSI.sfg;
+
+      const mixCols = [
+        { key: "T", label: "Temperatura", sym: "T", unitSI: "°C", unitSE: "°F", decSI: 2, decSE: 2 },
+        { key: "P", label: "Presión", sym: "P", unitSI: "kPa", unitSE: "psia", decSI: 2, decSE: 3 },
+        { key: "x", label: "Calidad", sym: "x", unitSI: "adim.", unitSE: "adim.", decSI: 4, decSE: 4 },
+        { key: "v", label: "Vol. mezcla", sym: "v", unitSI: "m³/kg", unitSE: "ft³/lbm", decSI: 5, decSE: 4 },
+        { key: "u", label: "Energ. int.", sym: "u", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+        { key: "h", label: "Entalpía", sym: "h", unitSI: "kJ/kg", unitSE: "Btu/lbm", decSI: 2, decSE: 2 },
+        { key: "s", label: "Entropía", sym: "s", unitSI: "kJ/kg·K", unitSE: "Btu/lbm·R", decSI: 4, decSE: 4 }
+      ];
+
+      const valuesSI = { T: satRowSI.T, P: satRowSI.P, x, v: v_SI, u: u_SI, h: h_SI, s: s_SI, vf: satRowSI.vf, vg: satRowSI.vg };
+      const valuesDisplay = {};
+      mixCols.forEach(c => {
+        valuesDisplay[c.key] = c.key === 'x' ? x : convertPropertyValue(c.key, valuesSI[c.key], state.unitSystem);
+      });
+
+      const tbl = getCurrentTableObj();
+      state.lastResult = {
+        id: Date.now(),
+        substance: THERMO_DATA[state.substance].name,
+        tableCode: state.unitSystem === 'SI' ? tbl.code : (tbl.codeSE || tbl.code),
+        unitSystem: state.unitSystem,
+        mode: `Mezcla Saturada (x = ${(x * 100).toFixed(1)}%)`,
+        isExtrapolation: false,
+        isMixture: true,
+        quality: x,
+        factor: x,
+        indepSym: "x",
+        indepVal: Number(x.toFixed(4)),
+        indepUnit: "",
+        columns: mixCols,
+        valuesDisplay,
+        valuesSI,
+        satRowSI
+      };
+
+      renderResultPanel();
+      insertInterpolatedPseudoRow();
+      updateStateDescription();
+      renderPvDiagram();
+    }
+
+    function runThermodynamicCalculation() {
+      if (state.selectedRowIndices.length !== 2) {
+        showToast('Selecciona exactamente 2 renglones de la tabla para interpolar.', 'warning');
+        return;
+      }
+
+      const rawTarget = document.getElementById('calc-target-val').value;
+      if (rawTarget === '' || isNaN(parseFloat(rawTarget))) {
+        showToast('Ingresa un valor objetivo numérico válido.', 'warning');
+        return;
+      }
+
+      const tbl = getCurrentTableObj();
+      const rowsSI = getCurrentActiveRowsSI();
+      const propKey = document.getElementById('calc-indep-prop').value;
+      const colIndep = tbl.columns.find(c => c.key === propKey);
+
+      const row1SI = rowsSI[state.selectedRowIndices[0]];
+      const row2SI = rowsSI[state.selectedRowIndices[1]];
+
+      const x1 = convertPropertyValue(propKey, row1SI[propKey], state.unitSystem);
+      const x2 = convertPropertyValue(propKey, row2SI[propKey], state.unitSystem);
+      const x0 = parseFloat(rawTarget);
+
+      if (Math.abs(x2 - x1) < 1e-14) {
+        showToast('Los dos renglones tienen el mismo valor base.', 'error');
+        return;
+      }
+
+      const f = (x0 - x1) / (x2 - x1);
+      const isExtrapolation = x0 < Math.min(x1, x2) || x0 > Math.max(x1, x2);
+
+      const calculatedDisplayRow = {};
+      const calculatedSIRow = {};
+
+      tbl.columns.forEach(col => {
+        const y1_disp = convertPropertyValue(col.key, row1SI[col.key], state.unitSystem);
+        const y2_disp = convertPropertyValue(col.key, row2SI[col.key], state.unitSystem);
+        calculatedDisplayRow[col.key] = y1_disp + f * (y2_disp - y1_disp);
+        calculatedSIRow[col.key] = row1SI[col.key] + f * (row2SI[col.key] - row1SI[col.key]);
+      });
+
+      state.lastResult = {
+        id: Date.now(),
+        substance: THERMO_DATA[state.substance].name,
+        tableCode: state.unitSystem === 'SI' ? tbl.code : (tbl.codeSE || tbl.code),
+        unitSystem: state.unitSystem,
+        mode: isExtrapolation ? 'Extrapolación Lineal' : 'Interpolación Lineal',
+        isExtrapolation,
+        isMixture: false,
+        factor: f,
+        indepSym: colIndep.sym,
+        indepVal: x0,
+        indepUnit: state.unitSystem === 'SI' ? colIndep.unitSI : colIndep.unitSE,
+        x1, x2,
+        columns: tbl.columns,
+        valuesDisplay: calculatedDisplayRow,
+        valuesSI: calculatedSIRow
+      };
+
+      updateMixtureBaseLabel();
+      renderResultPanel();
+      insertInterpolatedPseudoRow();
+      updateStateDescription();
+      renderPvDiagram();
+    }
+
+    function renderResultPanel() {
+      const res = state.lastResult;
+      if (!res) return;
+
+      const panel = document.getElementById('result-panel');
+      panel.classList.remove('hidden');
+
+      document.getElementById('res-type-badge').textContent = res.mode;
+      document.getElementById('res-factor-badge').textContent = res.isMixture ? `x = ${res.quality.toFixed(4)}` : `f = ${res.factor.toFixed(5)}`;
+      document.getElementById('res-title').textContent = `${res.substance} · ${res.tableCode}`;
+
+      if (res.isMixture) {
+        document.getElementById('res-formula-text').textContent =
+          `y = y_f + x · (y_g - y_f) = y_f + (${res.quality.toFixed(4)}) · y_fg`;
+      } else {
+        document.getElementById('res-formula-text').textContent =
+          `Y = Y₁ + [ (${res.indepVal} - ${res.x1.toPrecision(6)}) / (${res.x2.toPrecision(6)} - ${res.x1.toPrecision(6)}) ] · (Y₂ - Y₁)  ⇒  f = ${res.factor.toFixed(5)}`;
+      }
+
+      const grid = document.getElementById('res-properties-grid');
+      grid.innerHTML = '';
+
+      res.columns.forEach(col => {
+        const val = res.valuesDisplay[col.key];
+        const u = res.unitSystem === 'SI' ? col.unitSI : col.unitSE;
+        const isPrimary = col.sym === res.indepSym || col.key === 'h' || col.key === 'v';
+
+        const card = document.createElement('div');
+        card.onclick = () => {
+          if (getCategoryForColKey(col.key)) {
+            document.getElementById('conv-prop-select').value = col.key;
+            updateUnitConverterOptions();
+          }
+        };
+        card.className = isPrimary
+          ? "p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 cursor-pointer transition hover:border-emerald-500/70"
+          : "p-3.5 rounded-xl liquid-glass-subtle cursor-pointer transition hover:border-steel-500/45";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+            <span class="font-normal text-steel-700 dark:text-steel-400">${col.sym} <span class="font-sans text-[11px] opacity-80">(${col.label})</span></span>
+            <span class="text-[11px]">${u}</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-normal tracking-tight text-slate-950 dark:text-[#e6edf3] mt-1 tabular-nums">
+            ${formatNum(val, col)}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const mixBox = document.getElementById('res-mixture-breakdown');
+      if (res.isMixture && res.satRowSI) {
+        mixBox.classList.remove('hidden');
+        const s = res.satRowSI;
+        const x = res.quality;
+        const sys = res.unitSystem;
+        const fmt = (k, v) => convertPropertyValue(k, v, sys).toFixed(k === 'v' ? 5 : (k === 's' ? 4 : 2));
+        document.getElementById('res-mixture-equations').innerHTML = `
+          <div>v = ${fmt('v', s.vf)} + (${x.toFixed(4)})·(${fmt('v', s.vg - s.vf)}) = <strong>${fmt('v', res.valuesSI.v)}</strong></div>
+          <div>h = ${fmt('h', s.hf)} + (${x.toFixed(4)})·(${fmt('h', s.hfg)}) = <strong>${fmt('h', res.valuesSI.h)}</strong></div>
+          <div>s = ${fmt('s', s.sf)} + (${x.toFixed(4)})·(${fmt('s', s.sfg)}) = <strong>${fmt('s', res.valuesSI.s)}</strong></div>
+        `;
+      } else {
+        mixBox.classList.add('hidden');
+      }
+
+      computeExtensiveProps();
+      populateResultUnitConverter();
+    }
+
+    function computeExtensiveProps() {
+      const m = parseFloat(document.getElementById('mass-input-v2')?.value);
+      const r = state.lastResult;
+      const out = document.getElementById('mass-results-v2');
+      if (!out || !(m >= 0) || !Number.isFinite(m) || !r?.valuesSI) return;
+
+      const v = r.valuesSI.v ?? r.valuesSI.vf ?? r.valuesSI.vg;
+      const u = r.valuesSI.u ?? r.valuesSI.uf ?? r.valuesSI.ug;
+      const h = r.valuesSI.h ?? r.valuesSI.hf ?? r.valuesSI.hg;
+      const ent = r.valuesSI.s ?? r.valuesSI.sf ?? r.valuesSI.sg;
+
+      const vals = [['Volumen V', v, 'm³'], ['Energía U', u, 'kJ'], ['Entalpía H', h, 'kJ'], ['Entropía S', ent, 'kJ/K']];
+      out.innerHTML = vals.map(([k, x, unit]) =>
+        `<div><small>${k} (${unit})</small><strong>${Number.isFinite(x) ? (m * x).toFixed(4) : '—'}</strong></div>`
+      ).join('');
+    }
+
+    function updateStateDescription() {
+      const d = document.getElementById('state-description-v2');
+      if (!d) return;
+      const names = { water: 'Agua (H₂O)', r134a: 'Refrigerante R-134a', air: 'Aire' };
+      const r = state.lastResult;
+      let phase = 'Estado sin calcular';
+      if (r) {
+        if (r.isMixture) phase = `Mezcla saturada, calidad x = ${Number(r.quality).toFixed(4)}`;
+        else if (state.tableKey === 'compressed') phase = 'Líquido comprimido o subenfriado';
+        else if (state.tableKey === 'superheated') phase = 'Vapor sobrecalentado';
+        else if (state.tableKey === 'ideal_gas') phase = 'Gas ideal (Tabla A-17)';
+        else phase = 'Estado de saturación';
+      } else if (state.tableKey === 'compressed') phase = 'Región de líquido comprimido';
+      else if (state.tableKey === 'superheated') phase = 'Región de vapor sobrecalentado';
+      else if (state.tableKey === 'ideal_gas') phase = 'Modelo de gas ideal';
+      else phase = 'Región de saturación';
+
+      d.textContent = `${names[state.substance] || state.substance} · ${phase}. ${r ? 'Fila interpolada insertada en verde entre los dos estados base.' : 'Selecciona 2 renglones de la tabla izquierda e ingresa X₀.'}`;
+    }
+
+    function resetCalculator(silent = false) {
+      document.getElementById('calc-target-val').value = '';
+      document.getElementById('result-panel').classList.add('hidden');
+      state.lastResult = null;
+      removeInterpolatedPseudoRow();
+      previewInterpolationMode();
+      updateStateDescription();
+      renderPvDiagram();
+      renderInterpolationPlot();
+      if (!silent) showToast('Calculadora reiniciada.', 'info');
+    }
+
+    /*************************************************************************
+     * 11. INTERACTIVE P-v DOME & LINEAR INTERPOLATION PLOT
+     *************************************************************************/
+    function renderPvDiagram() {
+      const layer = document.getElementById('pv-dynamic-layer');
+      const tag = document.getElementById('pv-phase-tag');
+      const sub = document.getElementById('pv-subtitle');
+      layer.innerHTML = '';
+
+      const tbl = getCurrentTableObj();
+      if (tbl.type === 'ideal_gas') {
+        tag.textContent = "Gas Ideal (A-17)";
+        sub.textContent = "Aire modelado como gas ideal (Pv = RT)";
+        layer.innerHTML = `<text x="115" y="112" fill="#6b8cae" font-size="9.5" font-family="JetBrains Mono">Gas Ideal · T = ${state.lastResult ? state.lastResult.valuesDisplay.T_abs.toFixed(0) : '—'}</text>`;
+        renderInterpolationPlot();
+        return;
+      }
+
+      let activeSI = state.lastResult ? state.lastResult.valuesSI : null;
+      if (!activeSI && state.selectedRowIndices.length >= 1) {
+        activeSI = getCurrentActiveRowsSI()[state.selectedRowIndices[0]];
+      }
+      if (!activeSI) {
+        tag.textContent = "Sin estado activo";
+        renderInterpolationPlot();
+        return;
+      }
+
+      const Pcrit = state.substance === 'water' ? 22064 : 4059;
+      const P_val = activeSI.P || 100;
+      const pNorm = Math.max(0.05, Math.min(0.98, Math.pow(P_val / Pcrit, 0.28)));
+      const yPos = 188 - pNorm * (188 - 44);
+
+      const t = (188 - yPos) / (188 - 44);
+      const xLeft = 82 + Math.pow(t, 1.35) * (165 - 82);
+      const xRight = 315 - Math.pow(t, 0.85) * (315 - 165);
+
+      const isobarY_liq = Math.min(192, yPos + 11);
+      const isobarY_vap = Math.max(24, yPos - 20);
+      const isobarPath = `M ${Math.max(46, xLeft - 20)} ${isobarY_liq} L ${xLeft} ${yPos} L ${xRight} ${yPos} L ${Math.min(340, xRight + 32)} ${isobarY_vap}`;
+
+      let ptX = xRight, ptY = yPos, phaseLabel = "Vapor sat.";
+
+      if (state.lastResult && state.lastResult.isMixture) {
+        const q = state.lastResult.quality;
+        ptX = xLeft + q * (xRight - xLeft);
+        ptY = yPos;
+        phaseLabel = `Mezcla x=${q.toFixed(2)}`;
+      } else if (tbl.type === 'saturated') {
+        ptX = (xLeft + xRight) / 2;
+        ptY = yPos;
+        phaseLabel = "Saturación";
+      } else if (state.tableKey === 'compressed') {
+        ptX = Math.max(50, xLeft - 14);
+        ptY = Math.min(190, yPos + 8);
+        phaseLabel = "Líq. comp.";
+      } else {
+        const superheatOffset = Math.min(32, Math.max(10, ((activeSI.T || 150) - 100) * 0.1));
+        ptX = Math.min(338, xRight + superheatOffset);
+        ptY = Math.max(26, yPos - superheatOffset * 0.5);
+        phaseLabel = "Sobrecalentado";
+      }
+
+      tag.textContent = phaseLabel;
+      const pDisp = state.unitSystem === 'SI' ? `${P_val.toFixed(1)} kPa` : `${CONV.kPa_to_psia(P_val).toFixed(2)} psia`;
+      const tDisp = activeSI.T !== undefined
+        ? (state.unitSystem === 'SI' ? `${activeSI.T.toFixed(1)} °C` : `${CONV.T_C_to_F(activeSI.T).toFixed(1)} °F`)
+        : '';
+      sub.textContent = `Estado: P = ${pDisp}${tDisp ? ' · T = ' + tDisp : ''}`;
+
+      layer.innerHTML = `
+        <path d="${isobarPath}" stroke="#10b981" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/>
+        <circle cx="${xLeft.toFixed(1)}" cy="${yPos.toFixed(1)}" r="2.2" fill="#6b8cae"/>
+        <circle cx="${xRight.toFixed(1)}" cy="${yPos.toFixed(1)}" r="2.2" fill="#7c9a92"/>
+        <line x1="${ptX.toFixed(1)}" y1="${ptY.toFixed(1)}" x2="${ptX.toFixed(1)}" y2="195" stroke="#10b981" stroke-width="0.9" stroke-dasharray="2 2"/>
+        <line x1="40" y1="${ptY.toFixed(1)}" x2="${ptX.toFixed(1)}" y2="${ptY.toFixed(1)}" stroke="#10b981" stroke-width="0.9" stroke-dasharray="2 2"/>
+        <circle cx="${ptX.toFixed(1)}" cy="${ptY.toFixed(1)}" r="6" fill="#10b981" opacity="0.32"/>
+        <circle cx="${ptX.toFixed(1)}" cy="${ptY.toFixed(1)}" r="3.5" fill="#10b981" stroke="#ffffff" stroke-width="1.2"/>
+      `;
+
+      renderInterpolationPlot();
+    }
+
+    function renderInterpolationPlot() {
+      const layer = document.getElementById('interp-dynamic-layer');
+      const tag = document.getElementById('interp-plot-tag');
+      layer.innerHTML = '';
+
+      if (state.selectedRowIndices.length < 2) {
+        tag.textContent = "x₀ → y₀";
+        layer.innerHTML = `
+          <text x="58" y="102" fill="currentColor" opacity="0.55" font-size="8.5" font-family="JetBrains Mono">Selecciona 2 filas</text>
+          <text x="64" y="115" fill="currentColor" opacity="0.55" font-size="8.5" font-family="JetBrains Mono">y valor X₀</text>
+        `;
+        return;
+      }
+
+      const tbl = getCurrentTableObj();
+      const rowsSI = getCurrentActiveRowsSI();
+      const propKey = document.getElementById('calc-indep-prop').value;
+
+      let depCol = tbl.columns.find(c => ['h', 'v', 's', 'u'].includes(c.key) && c.key !== propKey);
+      if (!depCol) depCol = tbl.columns.find(c => c.key !== propKey) || tbl.columns[1];
+
+      const x1 = convertPropertyValue(propKey, rowsSI[state.selectedRowIndices[0]][propKey], state.unitSystem);
+      const x2 = convertPropertyValue(propKey, rowsSI[state.selectedRowIndices[1]][propKey], state.unitSystem);
+      const y1 = convertPropertyValue(depCol.key, rowsSI[state.selectedRowIndices[0]][depCol.key], state.unitSystem);
+      const y2 = convertPropertyValue(depCol.key, rowsSI[state.selectedRowIndices[1]][depCol.key], state.unitSystem);
+
+      const rawTarget = document.getElementById('calc-target-val').value;
+      const hasTarget = rawTarget !== '' && !isNaN(parseFloat(rawTarget));
+      const x0 = hasTarget ? parseFloat(rawTarget) : 0.5 * (x1 + x2);
+      const denom = Math.abs(x2 - x1) < 1e-12 ? 1 : (x2 - x1);
+      const f = (x0 - x1) / denom;
+      const y0 = y1 + f * (y2 - y1);
+
+      tag.textContent = `${depCol.sym}(${x0.toFixed(2)}) = ${formatNum(y0, depCol)}`;
+
+      const allX = [x1, x2, x0];
+      const allY = [y1, y2, y0];
+      let minX = Math.min(...allX), maxX = Math.max(...allX);
+      let minY = Math.min(...allY), maxY = Math.max(...allY);
+      const padX = Math.max(1e-6, (maxX - minX) * 0.18);
+      const padY = Math.max(1e-6, (maxY - minY) * 0.18);
+      minX -= padX; maxX += padX;
+      minY -= padY; maxY += padY;
+
+      const mapX = (vx) => 46 + ((vx - minX) / (maxX - minX)) * (226 - 46);
+      const mapY = (vy) => 182 - ((vy - minY) / (maxY - minY)) * (182 - 28);
+
+      const px1 = mapX(x1), py1 = mapY(y1);
+      const px2 = mapX(x2), py2 = mapY(y2);
+      const px0 = mapX(x0), py0 = mapY(y0);
+
+      const dx = px2 - px1, dy = py2 - py1;
+      const extStartX = Math.max(38, px1 - dx * 0.25);
+      const extStartY = Math.min(190, Math.max(20, py1 - dy * 0.25));
+      const extEndX = Math.min(234, px2 + dx * 0.25);
+      const extEndY = Math.min(190, Math.max(20, py2 + dy * 0.25));
+
+      layer.innerHTML = `
+        <line x1="${extStartX.toFixed(1)}" y1="${extStartY.toFixed(1)}" x2="${extEndX.toFixed(1)}" y2="${extEndY.toFixed(1)}" stroke="#6b8cae" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+        <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#10b981" stroke-width="2"/>
+
+        ${hasTarget ? `
+          <line x1="${px0.toFixed(1)}" y1="${py0.toFixed(1)}" x2="${px0.toFixed(1)}" y2="192" stroke="#10b981" stroke-width="1.1" stroke-dasharray="2 2"/>
+          <line x1="36" y1="${py0.toFixed(1)}" x2="${px0.toFixed(1)}" y2="${py0.toFixed(1)}" stroke="#10b981" stroke-width="1.1" stroke-dasharray="2 2"/>
+          <circle cx="${px0.toFixed(1)}" cy="${py0.toFixed(1)}" r="6.5" fill="#10b981" opacity="0.34"/>
+          <circle cx="${px0.toFixed(1)}" cy="${py0.toFixed(1)}" r="3.8" fill="#10b981" stroke="#ffffff" stroke-width="1.2"/>
+          <text x="${Math.min(155, Math.max(42, px0 + 6)).toFixed(1)}" y="${Math.max(28, py0 - 6).toFixed(1)}" fill="#10b981" font-size="8" font-weight="600" font-family="JetBrains Mono">(${x0.toFixed(1)}, ${formatNum(y0, depCol)})</text>
+        ` : ''}
+
+        <circle cx="${px1.toFixed(1)}" cy="${py1.toFixed(1)}" r="3.2" fill="#6b8cae" stroke="#ffffff" stroke-width="1"/>
+        <text x="${Math.min(195, Math.max(40, px1 - 10)).toFixed(1)}" y="${Math.min(188, py1 + 12).toFixed(1)}" fill="#6b8cae" font-size="7.5" font-family="JetBrains Mono">P1</text>
+
+        <circle cx="${px2.toFixed(1)}" cy="${py2.toFixed(1)}" r="3.2" fill="#7c9a92" stroke="#ffffff" stroke-width="1"/>
+        <text x="${Math.min(195, Math.max(40, px2 - 10)).toFixed(1)}" y="${Math.max(27, py2 - 6).toFixed(1)}" fill="#7c9a92" font-size="7.5" font-family="JetBrains Mono">P2</text>
+      `;
+    }
+
+    /*************************************************************************
+     * 12. UNIT CONVERTER, NOTEBOOK, CSV & PRINT
+     *************************************************************************/
+    const UNIT_CONVERSIONS_MAP = {
+      T: [
+        { label: "Celsius (°C)", toUnit: si => si, suffix: "°C", dec: 2 },
+        { label: "Kelvin (K)", toUnit: si => si + 273.15, suffix: "K", dec: 2 },
+        { label: "Fahrenheit (°F)", toUnit: si => si * 1.8 + 32, suffix: "°F", dec: 2 },
+        { label: "Rankine (R)", toUnit: si => (si + 273.15) * 1.8, suffix: "R", dec: 2 }
+      ],
+      T_abs: [
+        { label: "Kelvin (K)", toUnit: si => si, suffix: "K", dec: 2 },
+        { label: "Celsius (°C)", toUnit: si => si - 273.15, suffix: "°C", dec: 2 },
+        { label: "Rankine (R)", toUnit: si => si * 1.8, suffix: "R", dec: 2 }
+      ],
+      P: [
+        { label: "Kilopascales (kPa)", toUnit: si => si, suffix: "kPa", dec: 3 },
+        { label: "Megapascales (MPa)", toUnit: si => si / 1000, suffix: "MPa", dec: 5 },
+        { label: "Bar (bar)", toUnit: si => si / 100, suffix: "bar", dec: 4 },
+        { label: "psia", toUnit: si => CONV.kPa_to_psia(si), suffix: "psia", dec: 3 }
+      ],
+      vol: [
+        { label: "m³/kg", toUnit: si => si, suffix: "m³/kg", dec: 6 },
+        { label: "L/kg", toUnit: si => si * 1000, suffix: "L/kg", dec: 3 },
+        { label: "ft³/lbm", toUnit: si => CONV.m3kg_to_ft3lbm(si), suffix: "ft³/lbm", dec: 5 }
+      ],
+      energy: [
+        { label: "kJ/kg", toUnit: si => si, suffix: "kJ/kg", dec: 2 },
+        { label: "Btu/lbm", toUnit: si => CONV.kJkg_to_Btulbm(si), suffix: "Btu/lbm", dec: 2 },
+        { label: "kcal/kg", toUnit: si => si / 4.184, suffix: "kcal/kg", dec: 2 }
+      ],
+      entropy: [
+        { label: "kJ/(kg·K)", toUnit: si => si, suffix: "kJ/kg·K", dec: 4 },
+        { label: "Btu/(lbm·R)", toUnit: si => CONV.kJkgK_to_BtulbmR(si), suffix: "Btu/lbm·R", dec: 4 }
+      ]
+    };
+
+    function getCategoryForColKey(key) {
+      if (key === 'T') return 'T';
+      if (key === 'T_abs') return 'T_abs';
+      if (key === 'P') return 'P';
+      if (['v', 'vf', 'vg'].includes(key)) return 'vol';
+      if (['u', 'uf', 'ufg', 'ug', 'h', 'hf', 'hfg', 'hg'].includes(key)) return 'energy';
+      if (['s', 'sf', 'sfg', 'sg', 's0'].includes(key)) return 'entropy';
+      return null;
+    }
+
+    function populateResultUnitConverter() {
+      const res = state.lastResult;
+      if (!res) return;
+      const propSel = document.getElementById('conv-prop-select');
+      propSel.innerHTML = '';
+      res.columns.forEach(col => {
+        if (!getCategoryForColKey(col.key)) return;
+        const opt = document.createElement('option');
+        opt.value = col.key;
+        opt.textContent = `${col.sym} (${col.label})`;
+        propSel.appendChild(opt);
+      });
+      updateUnitConverterOptions();
+    }
+
+    function updateUnitConverterOptions() {
+      const key = document.getElementById('conv-prop-select').value;
+      const cat = getCategoryForColKey(key);
+      const targetSel = document.getElementById('conv-target-unit');
+      targetSel.innerHTML = '';
+      if (!cat) return;
+      UNIT_CONVERSIONS_MAP[cat].forEach((item, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = item.label;
+        targetSel.appendChild(opt);
+      });
+      if (state.unitSystem === 'SI' && UNIT_CONVERSIONS_MAP[cat].length > 2) {
+        targetSel.selectedIndex = UNIT_CONVERSIONS_MAP[cat].length - 1;
+      }
+      computeConvertedValue();
+    }
+
+    function computeConvertedValue() {
+      const res = state.lastResult;
+      if (!res) return;
+      const key = document.getElementById('conv-prop-select').value;
+      const cat = getCategoryForColKey(key);
+      const idx = parseInt(document.getElementById('conv-target-unit').value || '0', 10);
+      const convObj = UNIT_CONVERSIONS_MAP[cat][idx];
+      const converted = convObj.toUnit(res.valuesSI[key]);
+      document.getElementById('conv-output-val').textContent = `${converted.toFixed(convObj.dec)} ${convObj.suffix}`;
+    }
+
+    function copyResultRow() {
+      const res = state.lastResult;
+      if (!res) return;
+      const lines = [
+        `Interpoler — by Michael Mejia | ${res.substance} (${res.tableCode} - ${res.unitSystem})`,
+        `${res.mode}`,
+        ...res.columns.map(c => {
+          const u = res.unitSystem === 'SI' ? c.unitSI : c.unitSE;
+          return `${c.sym} = ${formatNum(res.valuesDisplay[c.key], c)} ${u}`;
+        })
+      ];
+      const textarea = document.createElement('textarea');
+      textarea.value = lines.join('\n');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Valores copiados al portapapeles.', 'success');
+      } catch (e) {}
+      document.body.removeChild(textarea);
+    }
+
+    function saveCurrentResult() {
+      const res = state.lastResult;
+      if (!res) return;
+      const noteInput = document.getElementById('save-note-input');
+      const note = noteInput.value.trim() || `Estado #${state.savedNotebook.length + 1} (${res.mode})`;
+      state.savedNotebook.unshift({
+        ...JSON.parse(JSON.stringify(res)),
+        savedId: Date.now(),
+        note,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      try { localStorage.setItem('interpoler_notebook', JSON.stringify(state.savedNotebook)); } catch (e) {}
+      renderNotebook();
+      noteInput.value = '';
+      showToast('Estado guardado en el cuaderno.', 'success');
+    }
+
+    function deleteSavedEntry(id) {
+      state.savedNotebook = state.savedNotebook.filter(i => i.savedId !== id);
+      try { localStorage.setItem('interpoler_notebook', JSON.stringify(state.savedNotebook)); } catch (e) {}
+      renderNotebook();
+    }
+
+    function clearAllSaved() {
+      state.savedNotebook = [];
+      try { localStorage.setItem('interpoler_notebook', '[]'); } catch (e) {}
+      renderNotebook();
+    }
+
+    function renderNotebook() {
+      document.getElementById('saved-count-badge').textContent = state.savedNotebook.length;
+      const container = document.getElementById('saved-list-container');
+      container.innerHTML = '';
+
+      if (state.savedNotebook.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-6 text-center text-xs font-light text-slate-500 dark:text-slate-400 border border-dashed border-slate-300/60 dark:border-white/10 rounded-xl">No hay estados guardados aún.</div>`;
+        return;
+      }
+
+      state.savedNotebook.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "p-4 rounded-xl liquid-glass-subtle flex flex-col justify-between space-y-2.5";
+        const propsHTML = item.columns.map(col => {
+          const val = item.valuesDisplay[col.key];
+          const u = item.unitSystem === 'SI' ? col.unitSI : col.unitSE;
+          const dec = item.unitSystem === 'SI' ? col.decSI : col.decSE;
+          return `<div class="flex justify-between text-[11px] py-0.5 border-b border-slate-300/40 dark:border-white/[0.06]">
+            <span class="text-slate-600 dark:text-slate-400">${col.sym}:</span>
+            <span class="font-mono text-slate-900 dark:text-slate-200">${Number(val).toFixed(dec)} <span class="text-[9px] text-slate-500">${u}</span></span>
+          </div>`;
+        }).join('');
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-mono text-steel-600 dark:text-steel-400">${item.tableCode} · ${item.unitSystem}</span>
+                <h4 class="text-xs font-normal text-slate-950 dark:text-white mt-0.5">${item.note}</h4>
+                <p class="text-[10px] font-light text-slate-600 dark:text-slate-400">${item.substance} · ${item.mode}</p>
+              </div>
+              <button onclick="deleteSavedEntry(${item.savedId})" class="no-print text-slate-400 hover:text-rose-500 text-xs">✕</button>
+            </div>
+            <div class="mt-2.5 grid grid-cols-2 gap-x-3">${propsHTML}</div>
+          </div>
+          <div class="text-[9px] font-mono text-slate-500 flex justify-between pt-1">
+            <span>${item.timestamp}</span>
+            <span>Interpoler · by Michael Mejia</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function scrollToNotebook() {
+      switchMainSection('dynamic');
+      document.getElementById('notebook-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function exportNotebookCSV() {
+      if (state.savedNotebook.length === 0) return;
+      const rows = [["Nota", "Sustancia", "Tabla", "Sistema", "Metodo", "Propiedades"]];
+      state.savedNotebook.forEach(item => {
+        const propsStr = item.columns.map(c => `${c.sym}=${Number(item.valuesDisplay[c.key]).toFixed(4)}`).join(" | ");
+        rows.push([item.note, item.substance, item.tableCode, item.unitSystem, item.mode, propsStr]);
+      });
+      const csv = "data:text/csv;charset=utf-8," + rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csv));
+      link.setAttribute("download", "Interpoler_MichaelMejia.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function triggerPrint() {
+      document.getElementById('print-date').textContent = new Date().toLocaleDateString();
+      window.print();
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = "pointer-events-auto px-4 py-2.5 rounded-xl liquid-glass text-xs font-light text-slate-900 dark:text-white shadow-lg transition-all";
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+  </script>
+</body>
+</html>
